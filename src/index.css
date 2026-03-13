@@ -163,3 +163,19 @@ input[type="range"].slider-void::-moz-range-thumb {
   );
   animation: shimmer 2s infinite;
 }
+
+/* ── Toast animation ─────────────────────────────────── */
+@keyframes toast-enter {
+  from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-toast-enter {
+  animation: toast-enter 200ms ease-out;
+}

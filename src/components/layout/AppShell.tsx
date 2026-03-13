@@ -1,6 +1,7 @@
 import { useRef, type ReactNode } from "react";
 import { Sidebar } from "./Sidebar.tsx";
 import { useUIStore } from "../../store/ui-store.ts";
+import { ToastContainer } from "../ui/Toast.tsx";
 import { useTrainingStore } from "../../store/training-store.ts";
 import { useDatasetStore } from "../../store/dataset-store.ts";
 import { Badge } from "../ui/Badge.tsx";
@@ -147,6 +148,9 @@ export function AppShell({ children }: AppShellProps) {
           {children}
         </main>
       </div>
+
+      {/* Toast notifications */}
+      <ToastContainer />
     </div>
   );
 }
