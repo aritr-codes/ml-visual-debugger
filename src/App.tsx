@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { AppShell } from "./components/layout/AppShell.tsx";
 import { DataUpload } from "./components/data/DataUpload.tsx";
 import { DataExplorer } from "./components/data/DataExplorer.tsx";
@@ -11,11 +12,18 @@ import { RunComparison } from "./components/results/RunComparison.tsx";
 import { useUIStore } from "./store/ui-store.ts";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts.ts";
 
+const TAB_ORDER = ["data", "explore", "train", "viz", "playground", "results", "explain", "bias", "history"];
+
 function App() {
   const activeTab = useUIStore((s) => s.activeTab);
+  const prevTabIndex = useRef(TAB_ORDER.indexOf(activeTab));
 
   // Keyboard shortcuts — handlers are tab-aware via the playback/playground components
   useKeyboardShortcuts();
+
+  const currentIndex = TAB_ORDER.indexOf(activeTab);
+  const direction = currentIndex >= prevTabIndex.current ? 1 : -1;
+  prevTabIndex.current = currentIndex;
 
   const renderTab = () => {
     switch (activeTab) {
@@ -40,7 +48,17 @@ function App() {
     }
   };
 
-  return <AppShell>{renderTab()}</AppShell>;
+  return (
+    <AppShell>
+      <div
+        key={activeTab}
+        className="animate-tab-enter"
+        style={{ "--slide-dir": direction } as React.CSSProperties}
+      >
+        {renderTab()}
+      </div>
+    </AppShell>
+  );
 }
 
 export default App;
