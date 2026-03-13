@@ -1,5 +1,6 @@
 import * as d3 from "d3";
 import { correlationColorScale, COLORS } from "./colors.ts";
+import { createChartTooltip, fmt } from "./chart-tooltip.ts";
 
 /**
  * EDA visualization functions. Each takes a container element and data,
@@ -47,6 +48,9 @@ export function renderHistogram(
     .nice()
     .range([h, 0]);
 
+  const total = filtered.length;
+  const tooltip = createChartTooltip(container);
+
   // Bars
   g.selectAll("rect")
     .data(bins)
@@ -56,7 +60,24 @@ export function renderHistogram(
     .attr("y", (d) => y(d.length))
     .attr("height", (d) => h - y(d.length))
     .attr("fill", COLORS.primary)
-    .attr("opacity", 0.7);
+    .attr("opacity", 0.7)
+    .on("mouseenter", (event: MouseEvent, d) => {
+      const pct = total > 0 ? ((d.length / total) * 100).toFixed(1) : null;
+      const pctPart = pct !== null
+        ? ` <span class="tt-dim">(${pct}%)</span>`
+        : "";
+      const html =
+        `<span class="tt-label">Range:</span> ` +
+        `<span class="tt-value">[${fmt(d.x0!)}, ${fmt(d.x1!)})</span>` +
+        ` &mdash; ` +
+        `<span class="tt-label">Count:</span> ` +
+        `<span class="tt-value">${d.length}</span>${pctPart}`;
+      tooltip.show(event.offsetX, event.offsetY, html);
+    })
+    .on("mousemove", (event: MouseEvent) => {
+      tooltip.show(event.offsetX, event.offsetY);
+    })
+    .on("mouseleave", () => tooltip.hide());
 
   // Axes
   g.append("g")
@@ -121,14 +142,37 @@ export function renderScatter(
       (classLabels ? classLabels[i] : 0) % COLORS.classColors.length
     ];
 
+  const tooltip = createChartTooltip(container);
+
+  // Build index-keyed data so we can recover xVal/yVal/class in event handlers
+  const pointData = xValues.map((_, i) => i);
+
   g.selectAll("circle")
-    .data(xValues)
+    .data(pointData)
     .join("circle")
-    .attr("cx", (_, i) => x(xValues[i]))
-    .attr("cy", (_, i) => y(yValues[i]))
+    .attr("cx", (i) => x(xValues[i]))
+    .attr("cy", (i) => y(yValues[i]))
     .attr("r", 3)
-    .attr("fill", (_, i) => color(i))
-    .attr("opacity", 0.6);
+    .attr("fill", (i) => color(i))
+    .attr("opacity", 0.6)
+    .on("mouseenter", (event: MouseEvent, i: number) => {
+      let html =
+        `<span class="tt-label">${xLabel}:</span> ` +
+        `<span class="tt-value">${fmt(xValues[i])}</span>` +
+        `, ` +
+        `<span class="tt-label">${yLabel}:</span> ` +
+        `<span class="tt-value">${fmt(yValues[i])}</span>`;
+      if (classLabels !== undefined) {
+        html +=
+          ` &mdash; <span class="tt-label">Class:</span> ` +
+          `<span class="tt-value">${classLabels[i]}</span>`;
+      }
+      tooltip.show(event.offsetX, event.offsetY, html);
+    })
+    .on("mousemove", (event: MouseEvent) => {
+      tooltip.show(event.offsetX, event.offsetY);
+    })
+    .on("mouseleave", () => tooltip.hide());
 
   g.append("g")
     .attr("transform", `translate(0,${h})`)
@@ -187,17 +231,33 @@ export function renderCorrelationMatrix(
     .attr("transform", `translate(${margin.left},${margin.top})`);
 
   const color = correlationColorScale();
+  const tooltip = createChartTooltip(container);
 
   // Cells
   for (let i = 0; i < n; i++) {
     for (let j = 0; j < n; j++) {
       const val = correlations[i][j];
+      const col1 = labels[i];
+      const col2 = labels[j];
+
       g.append("rect")
         .attr("x", j * cellW)
         .attr("y", i * cellH)
         .attr("width", cellW - 1)
         .attr("height", cellH - 1)
-        .attr("fill", color(val));
+        .attr("fill", color(val))
+        .on("mouseenter", (event: MouseEvent) => {
+          const html =
+            `<span class="tt-label">${col1} &times; ${col2}</span>` +
+            ` &mdash; ` +
+            `<span class="tt-label">r =</span> ` +
+            `<span class="tt-value">${fmt(val, 3)}</span>`;
+          tooltip.show(event.offsetX, event.offsetY, html);
+        })
+        .on("mousemove", (event: MouseEvent) => {
+          tooltip.show(event.offsetX, event.offsetY);
+        })
+        .on("mouseleave", () => tooltip.hide());
 
       // Text value
       if (cellW > 30) {
@@ -270,6 +330,8 @@ export function renderBoxPlot(
   const cy = h / 2;
   const boxH = h * 0.4;
 
+  const tooltip = createChartTooltip(container);
+
   // Whiskers
   g.append("line")
     .attr("x1", x(lo)).attr("x2", x(q1))
@@ -285,7 +347,23 @@ export function renderBoxPlot(
     .attr("x", x(q1)).attr("width", x(q3) - x(q1))
     .attr("y", cy - boxH / 2).attr("height", boxH)
     .attr("fill", COLORS.primary).attr("opacity", 0.3)
-    .attr("stroke", COLORS.primary);
+    .attr("stroke", COLORS.primary)
+    .on("mouseenter", (event: MouseEvent) => {
+      const html =
+        `<span class="tt-dim">${label}</span>` +
+        ` &mdash; ` +
+        `<span class="tt-label">Median:</span> ` +
+        `<span class="tt-value">${fmt(median)}</span>` +
+        `, <span class="tt-label">Q1:</span> ` +
+        `<span class="tt-value">${fmt(q1)}</span>` +
+        `, <span class="tt-label">Q3:</span> ` +
+        `<span class="tt-value">${fmt(q3)}</span>`;
+      tooltip.show(event.offsetX, event.offsetY, html);
+    })
+    .on("mousemove", (event: MouseEvent) => {
+      tooltip.show(event.offsetX, event.offsetY);
+    })
+    .on("mouseleave", () => tooltip.hide());
 
   // Median
   g.append("line")
