@@ -5,7 +5,7 @@
 
 import * as d3 from "d3";
 import { COLORS } from "./colors.ts";
-import { createChartTooltip, fmt } from "./chart-tooltip.ts";
+import { createChartTooltip, fmt, eduNote } from "./chart-tooltip.ts";
 
 // ── Confusion Matrix ────────────────────────────────────────────────────────
 
@@ -15,7 +15,8 @@ export function renderConfusionMatrix(
   yPred: number[],
   classNames?: string[],
   width = 400,
-  height = 400
+  height = 400,
+  tutorialMode?: boolean
 ) {
   container.innerHTML = "";
 
@@ -69,7 +70,8 @@ export function renderConfusionMatrix(
           cmTooltip.show(event.offsetX, event.offsetY,
             `<div><span class="tt-label">True:</span> <span class="tt-value">${labels[r]}</span>, ` +
             `<span class="tt-label">Pred:</span> <span class="tt-value">${labels[c]}</span></div>` +
-            `<div><span class="tt-dim">Count:</span> <span class="tt-value">${cm[r][c]}</span></div>`
+            `<div><span class="tt-dim">Count:</span> <span class="tt-value">${cm[r][c]}</span></div>` +
+            eduNote(tutorialMode ?? false, "Diagonal = correct predictions. Off-diagonal = errors.")
           );
         })
         .on("mousemove", (event: MouseEvent) => cmTooltip.show(event.offsetX, event.offsetY))
@@ -152,7 +154,8 @@ export function renderROCCurve(
   yProba: number[][] | number[],
   classNames?: string[],
   width = 450,
-  height = 400
+  height = 400,
+  tutorialMode?: boolean
 ) {
   container.innerHTML = "";
 
@@ -228,7 +231,8 @@ export function renderROCCurve(
       .on("mouseenter", (event: MouseEvent, d: [number, number]) => {
         rocTooltip.show(event.offsetX, event.offsetY,
           `<div><span class="tt-label">FPR:</span> <span class="tt-value">${fmt(d[0])}</span>, ` +
-          `<span class="tt-label">TPR:</span> <span class="tt-value">${fmt(d[1])}</span></div>`
+          `<span class="tt-label">TPR:</span> <span class="tt-value">${fmt(d[1])}</span></div>` +
+          eduNote(tutorialMode ?? false, "Closer to top-left = better model. Diagonal = random guessing.")
         );
       })
       .on("mousemove", (event: MouseEvent) => rocTooltip.show(event.offsetX, event.offsetY))
@@ -276,7 +280,8 @@ export function renderROCCurve(
         .on("mouseenter", (event: MouseEvent, d: [number, number]) => {
           rocTooltip.show(event.offsetX, event.offsetY,
             `<div><span class="tt-label">FPR:</span> <span class="tt-value">${fmt(d[0])}</span>, ` +
-            `<span class="tt-label">TPR:</span> <span class="tt-value">${fmt(d[1])}</span></div>`
+            `<span class="tt-label">TPR:</span> <span class="tt-value">${fmt(d[1])}</span></div>` +
+            eduNote(tutorialMode ?? false, "Closer to top-left = better model. Diagonal = random guessing.")
           );
         })
         .on("mousemove", (event: MouseEvent) => rocTooltip.show(event.offsetX, event.offsetY))

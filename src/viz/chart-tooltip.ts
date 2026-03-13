@@ -61,3 +61,9 @@ export function fmt(n: number, decimals = 3): string {
   if (Number.isInteger(n)) return n.toString();
   return n.toFixed(decimals);
 }
+
+/** Append an educational note to tooltip HTML when tutorialMode is active */
+export function eduNote(tutorialMode: boolean, note: string): string {
+  if (!tutorialMode) return "";
+  return `<div class="tt-dim" style="margin-top: 4px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 4px;">${note}</div>`;
+}

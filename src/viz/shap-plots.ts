@@ -10,7 +10,7 @@
 import * as d3 from "d3";
 import { COLORS } from "./colors.ts";
 import type { ShapValues } from "../engine/types.ts";
-import { createChartTooltip, fmt } from "./chart-tooltip.ts";
+import { createChartTooltip, fmt, eduNote } from "./chart-tooltip.ts";
 
 const MARGIN = { top: 20, right: 30, bottom: 40, left: 120 };
 
@@ -26,7 +26,8 @@ export function renderShapBeeswarm(
   shapValues: ShapValues,
   featureValues: number[][], // same shape as shapValues.values (samples × features)
   width = 600,
-  height?: number
+  height?: number,
+  tutorialMode?: boolean
 ): void {
   const { featureNames, values } = shapValues;
   const nFeatures = featureNames.length;
@@ -127,7 +128,8 @@ export function renderShapBeeswarm(
           tooltip.show(
             event.offsetX,
             event.offsetY,
-            `<span class="tt-label">${feature}</span> — SHAP: <span class="tt-value">${fmt(shapVal)}</span>, Value: <span class="tt-dim">${fmt(featureVal)}</span>`
+            `<span class="tt-label">${feature}</span> — SHAP: <span class="tt-value">${fmt(shapVal)}</span>, Value: <span class="tt-dim">${fmt(featureVal)}</span>` +
+            eduNote(tutorialMode ?? false, "Each dot = one prediction. Color = feature value (blue=low, red=high).")
           );
         })
         .on("mouseleave", () => tooltip.hide());

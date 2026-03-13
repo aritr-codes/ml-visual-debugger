@@ -22,6 +22,7 @@ export function ShapPanel() {
   const result = useTrainingStore((s) => s.currentResult);
   const prepared = useDatasetStore((s) => s.preparedData);
   const addToast = useUIStore((s) => s.addToast);
+  const tutorialMode = useUIStore((s) => s.tutorialMode);
 
   const [shapResult, setShapResult] = useState<ShapValues | null>(null);
   const [computing, setComputing] = useState(false);
@@ -58,7 +59,7 @@ export function ShapPanel() {
 
     switch (plotType) {
       case "beeswarm":
-        renderShapBeeswarm(container, shapResult, featureValues);
+        renderShapBeeswarm(container, shapResult, featureValues, undefined, undefined, tutorialMode);
         break;
       case "bar":
         renderShapBar(container, shapResult);
@@ -81,7 +82,7 @@ export function ShapPanel() {
         );
         break;
     }
-  }, [shapResult, plotType, instanceIdx, featureIdx, prepared]);
+  }, [shapResult, plotType, instanceIdx, featureIdx, prepared, tutorialMode]);
 
   if (!canCompute) {
     return <EmptyState icon={Lightbulb} message="Train a model first to compute SHAP explanations." />;

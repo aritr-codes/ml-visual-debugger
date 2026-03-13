@@ -1,6 +1,7 @@
 import { useRef, useEffect, useMemo } from "react";
 import { useTrainingStore } from "../../store/training-store.ts";
 import { useDatasetStore } from "../../store/dataset-store.ts";
+import { useUIStore } from "../../store/ui-store.ts";
 import {
   renderConfusionMatrix,
   renderROCCurve,
@@ -18,6 +19,7 @@ import { Trophy } from "lucide-react";
 export function ModelResults() {
   const result = useTrainingStore((s) => s.currentResult);
   const prepared = useDatasetStore((s) => s.preparedData);
+  const tutorialMode = useUIStore((s) => s.tutorialMode);
 
   const plot1Ref = useRef<HTMLDivElement>(null);
   const plot2Ref = useRef<HTMLDivElement>(null);
@@ -48,11 +50,11 @@ export function ModelResults() {
 
     if (prepared.taskType === "classification") {
       if (plot1Ref.current) {
-        renderConfusionMatrix(plot1Ref.current, prepared.yTest, predictions.yPred);
+        renderConfusionMatrix(plot1Ref.current, prepared.yTest, predictions.yPred, undefined, undefined, undefined, tutorialMode);
       }
       if (plot2Ref.current && result.finalModel.predictProba) {
         const proba = result.finalModel.predictProba(prepared.XTest);
-        renderROCCurve(plot2Ref.current, prepared.yTest, proba);
+        renderROCCurve(plot2Ref.current, prepared.yTest, proba, undefined, undefined, undefined, tutorialMode);
       } else if (plot2Ref.current) {
         plot2Ref.current.innerHTML =
           '<div class="text-text-dim text-center py-8 text-sm">ROC curve requires probability predictions (predictProba).</div>';
@@ -62,7 +64,7 @@ export function ModelResults() {
       if (plot2Ref.current) renderResiduals(plot2Ref.current, prepared.yTest, predictions.yPred);
       if (plot3Ref.current) renderResidualDistribution(plot3Ref.current, prepared.yTest, predictions.yPred);
     }
-  }, [predictions, prepared, result]);
+  }, [predictions, prepared, result, tutorialMode]);
 
   if (!result || !prepared) {
     return <EmptyState icon={Trophy} message="Train a model first to see results." />;
