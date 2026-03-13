@@ -6,7 +6,9 @@ import { Card } from "../ui/Card.tsx";
 import { Select } from "../ui/Select.tsx";
 import { Button } from "../ui/Button.tsx";
 import { Skeleton } from "../ui/Skeleton.tsx";
+import { Badge } from "../ui/Badge.tsx";
 import { Upload } from "lucide-react";
+import { SAMPLE_DATASETS } from "../../engine/data/sample-datasets.ts";
 
 export function DataUpload() {
   const { rawDataset, fileName, targetColumn, taskType } = useDatasetStore();
@@ -60,8 +62,66 @@ export function DataUpload() {
     [handleFile]
   );
 
+  const handleLoadSample = useCallback((dataset: typeof SAMPLE_DATASETS[0]) => {
+    const raw = dataset.load();
+    setRawDataset(raw, dataset.name);
+    // Must call after setRawDataset since it resets targetColumn
+    setTimeout(() => {
+      setTargetColumn(dataset.suggestedTarget);
+      setTaskType(dataset.taskType);
+      addToast({
+        type: "success",
+        message: `Loaded ${dataset.name} — ${dataset.rows} rows × ${dataset.columns} columns`,
+      });
+    }, 0);
+  }, [setRawDataset, setTargetColumn, setTaskType, addToast]);
+
   return (
     <div className="max-w-4xl mx-auto space-y-6">
+      {/* Quick Start */}
+      {!rawDataset && (
+        <>
+          <div>
+            <h2 className="text-sm font-semibold text-text-primary mb-1">Quick Start</h2>
+            <p className="text-xs text-text-muted mb-3">Load a sample dataset to get started instantly</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {SAMPLE_DATASETS.map((ds) => {
+                const Icon = ds.icon;
+                return (
+                  <button
+                    key={ds.id}
+                    onClick={() => handleLoadSample(ds)}
+                    className="glass-card p-4 text-left hover:border-violet-400/30 hover:shadow-[0_0_15px_rgba(167,139,250,0.08)] transition-all duration-200 cursor-pointer group"
+                  >
+                    <div className="flex items-start gap-3">
+                      <Icon size={20} className="text-violet-400 opacity-60 group-hover:opacity-100 transition-opacity mt-0.5" />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="text-sm font-medium text-text-primary">{ds.name}</span>
+                          <Badge variant={ds.taskType === "classification" ? "violet" : "green"}>
+                            {ds.taskType}
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-text-muted mb-1.5">{ds.description}</p>
+                        <span className="text-[10px] text-text-dim font-mono">
+                          {ds.rows} × {ds.columns}
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 text-text-dim">
+            <div className="flex-1 h-px bg-void-700" />
+            <span className="text-xs">or upload your own</span>
+            <div className="flex-1 h-px bg-void-700" />
+          </div>
+        </>
+      )}
+
       {/* Upload zone */}
       <div
         onDrop={handleDrop}
