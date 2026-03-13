@@ -29,6 +29,7 @@ export function AppShell({ children }: AppShellProps) {
   const sidebarOpen = useUIStore((s) => s.sidebarOpen);
   const toggleSidebar = useUIStore((s) => s.toggleSidebar);
   const tutorialMode = useUIStore((s) => s.tutorialMode);
+  const addToast = useUIStore((s) => s.addToast);
 
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -60,6 +61,7 @@ export function AppShell({ children }: AppShellProps) {
     a.download = `experiment_${selectedAlgorithm}_${Date.now()}.json`;
     a.click();
     URL.revokeObjectURL(url);
+    addToast({ type: "info", message: "Experiment config exported" });
   };
 
   const handleImportClick = () => {
@@ -78,8 +80,9 @@ export function AppShell({ children }: AppShellProps) {
         if (config.selectedFeatures) setSelectedFeatures(config.selectedFeatures);
         if (config.testSize != null) setTestSize(config.testSize);
         if (config.scaleFeatures != null) setScaleFeatures(config.scaleFeatures);
+        addToast({ type: "success", message: `Config loaded: ${config.algorithm ?? "unknown"}` });
       } catch {
-        alert("Invalid experiment config file.");
+        addToast({ type: "error", message: "Invalid experiment config file" });
       }
     };
     reader.readAsText(file);

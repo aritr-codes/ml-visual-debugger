@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useTrainingStore } from "../../store/training-store.ts";
 import { useDatasetStore } from "../../store/dataset-store.ts";
+import { useUIStore } from "../../store/ui-store.ts";
 import { computeBiasMetrics } from "../../engine/bias/fairness.ts";
 import {
   renderGroupSizes,
@@ -19,6 +20,7 @@ import type { BiasReport } from "../../engine/types.ts";
 export function BiasPanel() {
   const result = useTrainingStore((s) => s.currentResult);
   const prepared = useDatasetStore((s) => s.preparedData);
+  const addToast = useUIStore((s) => s.addToast);
 
   const [report, setReport] = useState<BiasReport | null>(null);
   const [computing, setComputing] = useState(false);
@@ -37,6 +39,7 @@ export function BiasPanel() {
 
     setTimeout(() => {
       const idx = Math.min(featureIdx, prepared.featureNames.length - 1);
+      const sensitiveFeature = prepared.featureNames[idx];
       const sensitiveValues = prepared.XTest.map((row) => row[idx]);
 
       const biasReport = computeBiasMetrics(
@@ -44,13 +47,14 @@ export function BiasPanel() {
         prepared.XTest,
         prepared.yTest,
         sensitiveValues,
-        prepared.featureNames[idx],
+        sensitiveFeature,
         prepared.taskType
       );
       setReport(biasReport);
       setComputing(false);
+      addToast({ type: "success", message: `Bias analysis complete for ${sensitiveFeature}` });
     }, 50);
-  }, [result, prepared, featureIdx]);
+  }, [result, prepared, featureIdx, addToast]);
 
   useEffect(() => {
     if (!report || !result || !prepared) return;

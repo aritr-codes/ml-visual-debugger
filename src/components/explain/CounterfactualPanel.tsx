@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useTrainingStore } from "../../store/training-store.ts";
 import { useDatasetStore } from "../../store/dataset-store.ts";
+import { useUIStore } from "../../store/ui-store.ts";
 import { findCounterfactual } from "../../engine/explain/counterfactual.ts";
 import {
   renderCounterfactualComparison,
@@ -15,6 +16,7 @@ import type { Counterfactual } from "../../engine/types.ts";
 export function CounterfactualPanel() {
   const result = useTrainingStore((s) => s.currentResult);
   const prepared = useDatasetStore((s) => s.preparedData);
+  const addToast = useUIStore((s) => s.addToast);
 
   const [cfResult, setCfResult] = useState<Counterfactual | null>(null);
   const [computing, setComputing] = useState(false);
@@ -39,8 +41,13 @@ export function CounterfactualPanel() {
       );
       setCfResult(cf);
       setComputing(false);
+      if (cf.changes.length > 0) {
+        addToast({ type: "success", message: `Counterfactual found — ${cf.changes.length} feature changes` });
+      } else {
+        addToast({ type: "warning", message: "No single-feature counterfactual found" });
+      }
     }, 50);
-  }, [result, prepared, instanceIdx]);
+  }, [result, prepared, instanceIdx, addToast]);
 
   useEffect(() => {
     if (!cfResult) return;

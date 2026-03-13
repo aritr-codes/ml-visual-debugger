@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { parseCSV, getUniqueValues } from "../../engine/data/parser.ts";
 import { useDatasetStore } from "../../store/dataset-store.ts";
+import { useUIStore } from "../../store/ui-store.ts";
 import { Card } from "../ui/Card.tsx";
 import { Select } from "../ui/Select.tsx";
 import { Button } from "../ui/Button.tsx";
@@ -14,6 +15,7 @@ export function DataUpload() {
     setTargetColumn,
     setTaskType,
   } = useDatasetStore();
+  const addToast = useUIStore((s) => s.addToast);
 
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -25,13 +27,16 @@ export function DataUpload() {
       try {
         const dataset = await parseCSV(file);
         setRawDataset(dataset, file.name);
+        addToast({ type: "success", message: `Loaded ${file.name} — ${dataset.rows.length} rows × ${dataset.columns.length} cols` });
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to parse CSV");
+        const msg = err instanceof Error ? err.message : "Failed to parse CSV";
+        setError(msg);
+        addToast({ type: "error", message: msg });
       } finally {
         setLoading(false);
       }
     },
-    [setRawDataset]
+    [setRawDataset, addToast]
   );
 
   const handleDrop = useCallback(
@@ -39,9 +44,12 @@ export function DataUpload() {
       e.preventDefault();
       const file = e.dataTransfer.files[0];
       if (file && file.name.endsWith(".csv")) handleFile(file);
-      else setError("Please upload a .csv file");
+      else {
+        setError("Please upload a .csv file");
+        addToast({ type: "error", message: "Please upload a .csv file" });
+      }
     },
-    [handleFile]
+    [handleFile, addToast]
   );
 
   const handleInputChange = useCallback(

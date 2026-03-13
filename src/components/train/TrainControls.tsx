@@ -24,6 +24,7 @@ export function TrainControls() {
     setIsTraining, setTrainingProgress, setCurrentResult, addToHistory,
   } = useTrainingStore();
   const setActiveTab = useUIStore((s) => s.setActiveTab);
+  const addToast = useUIStore((s) => s.addToast);
 
   const canTrain = rawDataset && targetColumn && selectedFeatures.length > 0 && !isTraining;
 
@@ -75,10 +76,16 @@ export function TrainControls() {
           result,
         };
         addToHistory(entry);
+        const metricKeys = Object.keys(finalMetrics);
+        const primaryKey = metricKeys.includes("accuracy") ? "accuracy" : metricKeys[0];
+        const primaryVal = primaryKey ? finalMetrics[primaryKey] : null;
+        const metricStr = primaryVal != null ? ` — ${primaryKey}: ${(primaryVal * 100).toFixed(1)}%` : "";
+        addToast({ type: "success", message: `Model trained in ${result.trainingTime}ms${metricStr}` });
         setActiveTab("viz");
       } catch (err) {
         console.error("Training failed:", err);
-        alert(`Training failed: ${err instanceof Error ? err.message : "Unknown error"}`);
+        const msg = err instanceof Error ? err.message : "Unknown error";
+        addToast({ type: "error", message: `Training failed: ${msg}` });
       } finally {
         setIsTraining(false);
         setTrainingProgress(0);
@@ -87,7 +94,7 @@ export function TrainControls() {
   }, [
     rawDataset, targetColumn, selectedAlgorithm, hyperparams, selectedFeatures,
     testSize, scaleFeatures, taskType, setIsTraining, setTrainingProgress,
-    setCurrentResult, setPreparedData, addToHistory, setActiveTab,
+    setCurrentResult, setPreparedData, addToHistory, setActiveTab, addToast,
   ]);
 
   if (!rawDataset || !targetColumn) {

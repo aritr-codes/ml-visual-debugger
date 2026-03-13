@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useTrainingStore } from "../../store/training-store.ts";
 import { useDatasetStore } from "../../store/dataset-store.ts";
+import { useUIStore } from "../../store/ui-store.ts";
 import { computeKernelShap } from "../../engine/explain/shap.ts";
 import {
   renderShapBeeswarm,
@@ -20,6 +21,7 @@ type PlotType = "beeswarm" | "bar" | "force" | "dependence";
 export function ShapPanel() {
   const result = useTrainingStore((s) => s.currentResult);
   const prepared = useDatasetStore((s) => s.preparedData);
+  const addToast = useUIStore((s) => s.addToast);
 
   const [shapResult, setShapResult] = useState<ShapValues | null>(null);
   const [computing, setComputing] = useState(false);
@@ -44,8 +46,9 @@ export function ShapPanel() {
       );
       setShapResult(shapValues);
       setComputing(false);
+      addToast({ type: "success", message: `SHAP values computed for ${shapValues.values.length} samples` });
     }, 50);
-  }, [result, prepared]);
+  }, [result, prepared, addToast]);
 
   useEffect(() => {
     if (!shapResult || !plotRef.current || !prepared) return;

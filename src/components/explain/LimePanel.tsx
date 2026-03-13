@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useTrainingStore } from "../../store/training-store.ts";
 import { useDatasetStore } from "../../store/dataset-store.ts";
+import { useUIStore } from "../../store/ui-store.ts";
 import { limeExplain } from "../../engine/explain/lime.ts";
 import { renderLimeBar, renderLimeFidelity } from "../../viz/lime-plots.ts";
 import { Card } from "../ui/Card.tsx";
@@ -12,6 +13,7 @@ import type { LimeExplanation } from "../../engine/types.ts";
 export function LimePanel() {
   const result = useTrainingStore((s) => s.currentResult);
   const prepared = useDatasetStore((s) => s.preparedData);
+  const addToast = useUIStore((s) => s.addToast);
 
   const [explanation, setExplanation] = useState<LimeExplanation | null>(null);
   const [computing, setComputing] = useState(false);
@@ -36,8 +38,9 @@ export function LimePanel() {
       );
       setExplanation(exp);
       setComputing(false);
+      addToast({ type: "success", message: `LIME explanation computed — Fidelity: ${(exp.r2 * 100).toFixed(1)}%` });
     }, 50);
-  }, [result, prepared, instanceIdx]);
+  }, [result, prepared, instanceIdx, addToast]);
 
   useEffect(() => {
     if (!explanation) return;
