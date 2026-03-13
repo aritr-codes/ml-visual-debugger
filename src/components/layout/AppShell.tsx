@@ -6,6 +6,7 @@ import { useTrainingStore } from "../../store/training-store.ts";
 import { useDatasetStore } from "../../store/dataset-store.ts";
 import { Badge } from "../ui/Badge.tsx";
 import { Menu, X, Keyboard } from "lucide-react";
+import { PipelineProgress } from "./PipelineProgress.tsx";
 import type { ExperimentConfig } from "../../engine/types.ts";
 
 const TAB_LABELS: Record<string, string> = {
@@ -137,6 +138,8 @@ export function AppShell({ children }: AppShellProps) {
           {tutorialMode && (
             <Badge variant="violet">Learn Mode</Badge>
           )}
+
+          <PipelineProgress />
 
           <div className="ml-auto flex items-center gap-2">
             <div className="hidden sm:flex items-center gap-1 text-text-dim" title="1-9 tabs · Space play/pause · Arrows step · ? learn mode">
