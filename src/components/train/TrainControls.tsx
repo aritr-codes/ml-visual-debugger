@@ -1,10 +1,11 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useDatasetStore } from "../../store/dataset-store.ts";
 import { useTrainingStore } from "../../store/training-store.ts";
 import { useUIStore } from "../../store/ui-store.ts";
 import { getTrainer } from "../../engine/trainers/registry.ts";
 import { prepareData } from "../../engine/data/preprocessor.ts";
-import type { RunHistoryEntry } from "../../engine/types.ts";
+import type { RunHistoryEntry, TrainingSnapshot } from "../../engine/types.ts";
+import { LiveTrainingChart } from "./LiveTrainingChart.tsx";
 import { AlgorithmPicker } from "./AlgorithmPicker.tsx";
 import { Card } from "../ui/Card.tsx";
 import { Button } from "../ui/Button.tsx";
@@ -26,6 +27,8 @@ export function TrainControls() {
   const setActiveTab = useUIStore((s) => s.setActiveTab);
   const addToast = useUIStore((s) => s.addToast);
 
+  const [liveSnapshots, setLiveSnapshots] = useState<TrainingSnapshot[]>([]);
+
   const canTrain = rawDataset && targetColumn && selectedFeatures.length > 0 && !isTraining;
 
   const handleTrain = useCallback(() => {
@@ -36,6 +39,7 @@ export function TrainControls() {
 
     setIsTraining(true);
     setTrainingProgress(0);
+    setLiveSnapshots([]);
 
     setTimeout(() => {
       try {
@@ -53,8 +57,11 @@ export function TrainControls() {
           prepared.yTrain,
           hyperparams as Record<string, number>,
           1,
-          (current, total) => {
+          (current, total, snapshot) => {
             setTrainingProgress(current / total);
+            if (snapshot) {
+              setLiveSnapshots((prev) => [...prev, snapshot]);
+            }
           }
         );
 
@@ -81,6 +88,7 @@ export function TrainControls() {
         const primaryVal = primaryKey ? finalMetrics[primaryKey] : null;
         const metricStr = primaryVal != null ? ` — ${primaryKey}: ${(primaryVal * 100).toFixed(1)}%` : "";
         addToast({ type: "success", message: `Model trained in ${result.trainingTime}ms${metricStr}` });
+        setTimeout(() => setLiveSnapshots([]), 2000);
         setActiveTab("viz");
       } catch (err) {
         console.error("Training failed:", err);
@@ -184,6 +192,11 @@ export function TrainControls() {
             label={`Training... ${(trainingProgress * 100).toFixed(0)}%`}
             sublabel={`${(trainingProgress * 100).toFixed(0)}%`}
           />
+        )}
+
+        {/* Live training chart */}
+        {(isTraining || liveSnapshots.length > 0) && (
+          <LiveTrainingChart snapshots={liveSnapshots} />
         )}
       </div>
     </div>
