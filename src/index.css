@@ -195,3 +195,42 @@ input[type="range"].slider-void::-moz-range-thumb {
 .animate-tab-enter {
   animation: tab-enter 150ms ease-out;
 }
+
+/* ── Chart tooltip ───────────────────────────────────── */
+.chart-tooltip {
+  position: absolute;
+  pointer-events: none;
+  z-index: 50;
+  background: rgba(24, 24, 27, 0.95);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 0.5rem;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+  padding: 8px 12px;
+  font-size: 12px;
+  font-family: var(--font-sans);
+  max-width: 280px;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+.chart-tooltip.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.chart-tooltip .tt-value {
+  font-family: var(--font-mono);
+  color: var(--color-violet-400);
+}
+
+.chart-tooltip .tt-label {
+  color: var(--color-text-secondary);
+  font-size: 11px;
+}
+
+.chart-tooltip .tt-dim {
+  color: var(--color-text-muted);
+  font-size: 10px;
+}
