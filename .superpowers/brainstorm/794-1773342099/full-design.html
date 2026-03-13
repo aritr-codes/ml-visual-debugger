@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ML Visual Debugger — Full Design Preview</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background: #09090b;
+    color: #fafafa;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page-title {
+    text-align: center;
+    padding: 32px 24px 8px;
+    font-size: 20px;
+    font-weight: 700;
+    color: #fafafa;
+  }
+  .page-subtitle {
+    text-align: center;
+    color: #71717a;
+    font-size: 13px;
+    margin-bottom: 32px;
+  }
+
+  /* ── App mockup ────────────────────────────────── */
+  .app-frame {
+    max-width: 1100px;
+    margin: 0 auto 48px;
+    border: 1px solid #27272a;
+    border-radius: 12px;
+    overflow: hidden;
+    height: 600px;
+    display: flex;
+    background: #09090b;
+  }
+
+  /* Sidebar */
+  .sidebar {
+    width: 56px;
+    background: #18181b;
+    border-right: 1px solid #27272a;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 12px 0;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .sidebar-logo {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #a78bfa, #7c3aed);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 800; color: white;
+    margin-bottom: 12px;
+  }
+  .sidebar-icon {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    color: #71717a;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+    font-size: 15px;
+  }
+  .sidebar-icon:hover { background: #27272a; color: #a1a1aa; }
+  .sidebar-icon.active {
+    background: rgba(167, 139, 250, 0.1);
+    color: #a78bfa;
+  }
+  .sidebar-icon.active::before {
+    content: '';
+    position: absolute;
+    left: -10px;
+    width: 3px;
+    height: 20px;
+    background: #a78bfa;
+    border-radius: 0 2px 2px 0;
+  }
+  .sidebar-bottom { margin-top: auto; display: flex; flex-direction: column; gap: 4px; }
+
+  /* Main content area */
+  .main-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Top bar */
+  .top-bar {
+    height: 48px;
+    border-bottom: 1px solid #27272a;
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .top-bar h1 {
+    font-size: 13px;
+    font-weight: 600;
+    color: #fafafa;
+  }
+  .top-bar .breadcrumb {
+    font-size: 12px;
+    color: #52525b;
+  }
+  .top-bar .badge {
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    background: rgba(167, 139, 250, 0.1);
+    color: #a78bfa;
+    font-weight: 500;
+  }
+  .top-bar-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .top-bar-btn {
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    color: #71717a;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .top-bar-btn:hover { color: #a1a1aa; background: #27272a; }
+  .learn-badge {
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    background: #a78bfa;
+    color: #09090b;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* Content */
+  .content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+  }
+
+  /* ── Glass Card ────────────────────────────────── */
+  .glass-card {
+    background: rgba(255,255,255,0.03);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 12px;
+    padding: 20px;
+    transition: all 0.3s;
+  }
+  .glass-card:hover {
+    border-color: rgba(167, 139, 250, 0.15);
+    box-shadow: 0 0 20px rgba(167, 139, 250, 0.05);
+  }
+  .glass-card.glow {
+    box-shadow: 0 0 15px rgba(167, 139, 250, 0.1);
+    border-color: rgba(167, 139, 250, 0.2);
+  }
+
+  /* ── Training page content mockup ──────────────── */
+  .page-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .section-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: #52525b;
+    margin-bottom: 12px;
+    font-weight: 600;
+  }
+
+  /* Custom select */
+  .custom-select {
+    width: 100%;
+    padding: 10px 14px;
+    background: #18181b;
+    border: 1px solid #3f3f46;
+    border-radius: 8px;
+    color: #fafafa;
+    font-size: 13px;
+    font-family: 'Inter', sans-serif;
+    appearance: none;
+    cursor: pointer;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+  }
+  .custom-select:hover { border-color: #52525b; }
+  .custom-select:focus { border-color: #a78bfa; box-shadow: 0 0 0 3px rgba(167,139,250,0.15); }
+
+  /* Custom slider */
+  .slider-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+  }
+  .slider-label { font-size: 12px; color: #a1a1aa; }
+  .slider-value { font-size: 12px; color: #a78bfa; font-family: 'JetBrains Mono', monospace; }
+  .custom-slider {
+    width: 100%;
+    height: 4px;
+    background: #27272a;
+    border-radius: 2px;
+    outline: none;
+    -webkit-appearance: none;
+    margin: 8px 0;
+  }
+  .custom-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: #a78bfa;
+    border: 2px solid #09090b;
+    box-shadow: 0 0 8px rgba(167,139,250,0.5);
+    cursor: pointer;
+  }
+
+  /* Button */
+  .btn-primary {
+    width: 100%;
+    padding: 12px;
+    background: linear-gradient(135deg, #a78bfa, #7c3aed);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-primary:hover {
+    box-shadow: 0 0 24px rgba(124,58,237,0.4);
+    transform: translateY(-1px);
+  }
+  .btn-secondary {
+    padding: 8px 16px;
+    background: #27272a;
+    color: #a1a1aa;
+    border: 1px solid #3f3f46;
+    border-radius: 8px;
+    font-size: 12px;
+    font-family: 'Inter', sans-serif;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-secondary:hover { background: #3f3f46; color: #fafafa; }
+
+  /* Checkbox */
+  .custom-checkbox {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; color: #a1a1aa; cursor: pointer;
+    padding: 4px 0;
+  }
+  .checkbox-box {
+    width: 16px; height: 16px;
+    border-radius: 4px;
+    border: 1px solid #3f3f46;
+    background: #18181b;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+    flex-shrink: 0;
+  }
+  .custom-checkbox.checked .checkbox-box {
+    background: #7c3aed;
+    border-color: #7c3aed;
+  }
+  .checkbox-check { color: white; font-size: 10px; display: none; }
+  .custom-checkbox.checked .checkbox-check { display: block; }
+
+  /* Metric card */
+  .metric-card {
+    background: rgba(255,255,255,0.03);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+  }
+  .metric-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #71717a;
+    margin-bottom: 6px;
+  }
+  .metric-value {
+    font-size: 22px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    color: #a78bfa;
+  }
+
+  /* Progress bar */
+  .progress-track {
+    width: 100%;
+    height: 4px;
+    background: #27272a;
+    border-radius: 2px;
+    overflow: hidden;
+    margin: 12px 0;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #a78bfa, #818cf8);
+    border-radius: 2px;
+    width: 72%;
+    position: relative;
+    overflow: hidden;
+  }
+  .progress-fill::after {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%; width: 200%; height: 100%;
+    background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.2) 50%, transparent 100%);
+    animation: shimmer 2s infinite;
+  }
+  @keyframes shimmer { to { transform: translateX(50%); } }
+
+  /* Feature list */
+  .feature-list {
+    background: #18181b;
+    border: 1px solid #27272a;
+    border-radius: 8px;
+    padding: 8px;
+    max-height: 140px;
+    overflow-y: auto;
+  }
+
+  /* Table */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+  }
+  .data-table th {
+    text-align: left;
+    padding: 8px 12px;
+    color: #71717a;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-size: 10px;
+    border-bottom: 1px solid #27272a;
+  }
+  .data-table td {
+    padding: 8px 12px;
+    color: #a1a1aa;
+    border-bottom: 1px solid rgba(39,39,42,0.5);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .data-table tr:hover td { background: rgba(39,39,42,0.3); }
+
+  /* Sections */
+  .design-section {
+    max-width: 1100px;
+    margin: 0 auto 48px;
+    padding: 0 24px;
+  }
+  .design-section h2 {
+    font-size: 16px;
+    font-weight: 700;
+    color: #fafafa;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .design-section h2::before {
+    content: '';
+    width: 3px;
+    height: 16px;
+    background: #a78bfa;
+    border-radius: 2px;
+  }
+  .design-section p.desc {
+    font-size: 13px;
+    color: #71717a;
+    margin-bottom: 20px;
+  }
+
+  .component-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+  }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 48px 20px;
+    color: #52525b;
+  }
+  .empty-icon {
+    font-size: 32px;
+    margin-bottom: 12px;
+    opacity: 0.5;
+  }
+  .empty-text { font-size: 13px; margin-bottom: 16px; }
+
+  /* Segmented control */
+  .segmented {
+    display: inline-flex;
+    background: #18181b;
+    border-radius: 8px;
+    padding: 3px;
+    gap: 2px;
+    border: 1px solid #27272a;
+  }
+  .seg-item {
+    padding: 6px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    color: #71717a;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .seg-item:hover { color: #a1a1aa; }
+  .seg-item.active {
+    background: linear-gradient(135deg, #a78bfa, #7c3aed);
+    color: white;
+    font-weight: 500;
+  }
+
+  /* Badge */
+  .tag-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 9999px;
+    font-size: 10px;
+    font-weight: 500;
+    background: rgba(167, 139, 250, 0.1);
+    color: #a78bfa;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: #52525b; }
+
+  .divider {
+    height: 1px;
+    background: #27272a;
+    margin: 48px auto;
+    max-width: 1100px;
+  }
+</style>
+</head>
+<body>
+
+<h1 class="page-title">ML Visual Debugger — Full Design Preview</h1>
+<p class="page-subtitle">Void + Violet · Icon Sidebar · Glassy & Gradient</p>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- SECTION 1: Full App Layout -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<div class="design-section">
+  <h2>App Layout — Train Tab</h2>
+  <p class="desc">Icon sidebar + thin top bar + glass card content area</p>
+</div>
+
+<div class="app-frame">
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <div class="sidebar-logo">ML</div>
+    <div class="sidebar-icon" title="Data Upload">⬆</div>
+    <div class="sidebar-icon" title="Explore">📊</div>
+    <div class="sidebar-icon active" title="Train">⚡</div>
+    <div class="sidebar-icon" title="Visualize">▶</div>
+    <div class="sidebar-icon" title="Playground">🧠</div>
+    <div class="sidebar-icon" title="Results">🏆</div>
+    <div class="sidebar-icon" title="Explain">💡</div>
+    <div class="sidebar-icon" title="Bias">⚖</div>
+    <div class="sidebar-icon" title="History">🕐</div>
+    <div class="sidebar-bottom">
+      <div class="sidebar-icon" title="Learn Mode">🎓</div>
+      <div class="sidebar-icon" title="Export">⬇</div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main-area">
+    <div class="top-bar">
+      <h1>Train Model</h1>
+      <span class="breadcrumb">/</span>
+      <span class="badge">Classification</span>
+      <div class="top-bar-right">
+        <button class="learn-badge">Learn Mode</button>
+        <button class="top-bar-btn">⌨ Shortcuts</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="page-grid">
+        <!-- Left: Algorithm config -->
+        <div class="glass-card">
+          <div class="section-label">Algorithm</div>
+          <select class="custom-select" style="margin-bottom: 16px;">
+            <option>Random Forest (Classification)</option>
+          </select>
+
+          <div class="section-label" style="margin-top: 16px;">Hyperparameters</div>
+
+          <div style="margin-bottom: 12px;">
+            <div class="slider-row">
+              <span class="slider-label">Number of Trees</span>
+              <span class="slider-value">100</span>
+            </div>
+            <input type="range" class="custom-slider" value="100" min="10" max="500">
+          </div>
+
+          <div style="margin-bottom: 12px;">
+            <div class="slider-row">
+              <span class="slider-label">Max Depth</span>
+              <span class="slider-value">8</span>
+            </div>
+            <input type="range" class="custom-slider" value="40" min="0" max="100">
+          </div>
+
+          <div style="margin-bottom: 12px;">
+            <div class="slider-row">
+              <span class="slider-label">Min Samples Split</span>
+              <span class="slider-value">2</span>
+            </div>
+            <input type="range" class="custom-slider" value="10" min="0" max="100">
+          </div>
+        </div>
+
+        <!-- Right: Data + Features + Train -->
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+          <div class="glass-card">
+            <div class="section-label">Features</div>
+            <div class="feature-list">
+              <div class="custom-checkbox checked">
+                <div class="checkbox-box"><span class="checkbox-check">✓</span></div>
+                sepal_length
+              </div>
+              <div class="custom-checkbox checked">
+                <div class="checkbox-box"><span class="checkbox-check">✓</span></div>
+                sepal_width
+              </div>
+              <div class="custom-checkbox checked">
+                <div class="checkbox-box"><span class="checkbox-check">✓</span></div>
+                petal_length
+              </div>
+              <div class="custom-checkbox checked">
+                <div class="checkbox-box"><span class="checkbox-check">✓</span></div>
+                petal_width
+              </div>
+            </div>
+
+            <div style="margin-top: 16px; display: flex; gap: 8px; align-items: center;">
+              <div class="slider-row" style="flex: 1; margin: 0;">
+                <span class="slider-label">Test Split</span>
+                <span class="slider-value">20%</span>
+              </div>
+            </div>
+            <input type="range" class="custom-slider" value="20" min="10" max="50">
+
+            <div class="custom-checkbox checked" style="margin-top: 8px;">
+              <div class="checkbox-box"><span class="checkbox-check">✓</span></div>
+              <span>Scale features (StandardScaler)</span>
+            </div>
+          </div>
+
+          <button class="btn-primary">
+            Start Training
+          </button>
+
+          <div class="progress-track">
+            <div class="progress-fill"></div>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 11px;">
+            <span style="color: #71717a;">Training... 72%</span>
+            <span style="color: #a78bfa; font-family: 'JetBrains Mono', monospace;">Epoch 72/100</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- SECTION 2: Component Library -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<div class="design-section">
+  <h2>Component Library</h2>
+  <p class="desc">Reusable elements — glass cards, buttons, inputs, metrics, tables</p>
+</div>
+
+<div style="max-width: 1100px; margin: 0 auto; padding: 0 24px;">
+  <div class="component-grid">
+    <!-- Metric cards -->
+    <div class="glass-card">
+      <div class="section-label">Metric Cards</div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+        <div class="metric-card">
+          <div class="metric-label">Accuracy</div>
+          <div class="metric-value">94.7%</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">F1 Score</div>
+          <div class="metric-value">0.923</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Precision</div>
+          <div class="metric-value">0.941</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Recall</div>
+          <div class="metric-value">0.906</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Buttons -->
+    <div class="glass-card">
+      <div class="section-label">Buttons</div>
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <button class="btn-primary">Primary — Gradient Glow</button>
+        <button class="btn-secondary" style="width: 100%;">Secondary — Subtle Border</button>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn-secondary" style="flex: 1;">◀ Step Back</button>
+          <button class="btn-primary" style="flex: 1; padding: 8px;">▶ Play</button>
+          <button class="btn-secondary" style="flex: 1;">Step Fwd ▶</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Segmented control -->
+    <div class="glass-card">
+      <div class="section-label">Segmented Controls</div>
+      <div style="display: flex; flex-direction: column; gap: 12px;">
+        <div class="segmented">
+          <div class="seg-item active">SHAP</div>
+          <div class="seg-item">LIME</div>
+          <div class="seg-item">Counterfactual</div>
+        </div>
+        <div class="segmented">
+          <div class="seg-item active">Beeswarm</div>
+          <div class="seg-item">Bar</div>
+          <div class="seg-item">Dependence</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Badges -->
+    <div class="glass-card">
+      <div class="section-label">Badges & Tags</div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <span class="tag-badge">Classification</span>
+        <span class="tag-badge" style="background: rgba(34,197,94,0.1); color: #22c55e;">Regression</span>
+        <span class="tag-badge" style="background: rgba(244,114,182,0.1); color: #f472b6;">MLP</span>
+        <span class="tag-badge" style="background: rgba(56,189,248,0.1); color: #38bdf8;">Random Forest</span>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="glass-card" style="grid-column: 1 / -1;">
+      <div class="section-label">Data Table — Run Comparison</div>
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th></th>
+            <th>Algorithm</th>
+            <th>Task</th>
+            <th>Accuracy</th>
+            <th>F1</th>
+            <th>Duration</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><div class="checkbox-box" style="width: 14px; height: 14px; background: #7c3aed; border-color: #7c3aed;"><span style="color: white; font-size: 8px;">✓</span></div></td>
+            <td style="color: #fafafa;">Random Forest</td>
+            <td><span class="tag-badge">Classification</span></td>
+            <td>0.9467</td>
+            <td>0.9231</td>
+            <td>1.2s</td>
+          </tr>
+          <tr>
+            <td><div class="checkbox-box" style="width: 14px; height: 14px;"></div></td>
+            <td style="color: #fafafa;">Logistic Regression</td>
+            <td><span class="tag-badge">Classification</span></td>
+            <td>0.9067</td>
+            <td>0.8851</td>
+            <td>0.4s</td>
+          </tr>
+          <tr>
+            <td><div class="checkbox-box" style="width: 14px; height: 14px;"></div></td>
+            <td style="color: #fafafa;">MLP (2-layer)</td>
+            <td><span class="tag-badge" style="background: rgba(244,114,182,0.1); color: #f472b6;">Classification</span></td>
+            <td>0.9333</td>
+            <td>0.9102</td>
+            <td>3.1s</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Empty state -->
+    <div class="glass-card">
+      <div class="section-label">Empty State</div>
+      <div class="empty-state">
+        <div class="empty-icon">📊</div>
+        <div class="empty-text">No model trained yet</div>
+        <button class="btn-primary" style="width: auto; padding: 8px 20px; font-size: 12px;">Go to Train Tab</button>
+      </div>
+    </div>
+
+    <!-- Upload zone -->
+    <div class="glass-card">
+      <div class="section-label">Upload Zone</div>
+      <div style="border: 2px dashed #3f3f46; border-radius: 12px; padding: 32px; text-align: center; transition: all 0.3s; cursor: pointer;" onmouseover="this.style.borderColor='#a78bfa'; this.style.background='rgba(167,139,250,0.03)'" onmouseout="this.style.borderColor='#3f3f46'; this.style.background='transparent'">
+        <div style="font-size: 28px; margin-bottom: 8px; opacity: 0.5;">⬆</div>
+        <div style="font-size: 13px; color: #a1a1aa; margin-bottom: 4px;">Drop CSV file or click to upload</div>
+        <div style="font-size: 11px; color: #52525b;">Supports .csv files up to 50K rows</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="divider"></div>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- SECTION 3: Color System -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+
+<div class="design-section">
+  <h2>Color System</h2>
+  <p class="desc">Void backgrounds · Violet accents · Zinc text · Semantic status colors</p>
+</div>
+
+<div style="max-width: 1100px; margin: 0 auto 48px; padding: 0 24px;">
+  <div style="display: flex; gap: 16px; flex-wrap: wrap;">
+    <!-- Void backgrounds -->
+    <div class="glass-card" style="flex: 1; min-width: 200px;">
+      <div class="section-label">Void (Backgrounds)</div>
+      <div style="display: flex; flex-direction: column; gap: 6px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="width: 32px; height: 32px; border-radius: 6px; background: #09090b; border: 1px solid #27272a;"></div>
+          <div><div style="font-size: 11px; color: #fafafa;">950</div><div style="font-size: 10px; font-family: 'JetBrains Mono'; color: #71717a;">#09090b</div></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="width: 32px; height: 32px; border-radius: 6px; background: #18181b;"></div>
+          <div><div style="font-size: 11px; color: #fafafa;">900</div><div style="font-size: 10px; font-family: 'JetBrains Mono'; color: #71717a;">#18181b</div></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="width: 32px; height: 32px; border-radius: 6px; background: #27272a;"></div>
+          <div><div style="font-size: 11px; color: #fafafa;">800</div><div style="font-size: 10px; font-family: 'JetBrains Mono'; color: #71717a;">#27272a</div></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="width: 32px; height: 32px; border-radius: 6px; background: #3f3f46;"></div>
+          <div><div style="font-size: 11px; color: #fafafa;">700</div><div style="font-size: 10px; font-family: 'JetBrains Mono'; color: #71717a;">#3f3f46</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Violet accents -->
+    <div class="glass-card" style="flex: 1; min-width: 200px;">
+      <div class="section-label">Violet (Accents)</div>
+      <div style="display: flex; flex-direction: column; gap: 6px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="width: 32px; height: 32px; border-radius: 6px; background: #a78bfa;"></div>
+          <div><div style="font-size: 11px; color: #fafafa;">400</div><div style="font-size: 10px; font-family: 'JetBrains Mono'; color: #71717a;">#a78bfa</div></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="width: 32px; height: 32px; border-radius: 6px; background: #818cf8;"></div>
+          <div><div style="font-size: 11px; color: #fafafa;">500</div><div style="font-size: 10px; font-family: 'JetBrains Mono'; color: #71717a;">#818cf8</div></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="width: 32px; height: 32px; border-radius: 6px; background: #7c3aed;"></div>
+          <div><div style="font-size: 11px; color: #fafafa;">600</div><div style="font-size: 10px; font-family: 'JetBrains Mono'; color: #71717a;">#7c3aed</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Status colors -->
+    <div class="glass-card" style="flex: 1; min-width: 200px;">
+      <div class="section-label">Status</div>
+      <div style="display: flex; flex-direction: column; gap: 6px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="width: 32px; height: 32px; border-radius: 6px; background: #22c55e;"></div>
+          <div><div style="font-size: 11px; color: #fafafa;">Success</div><div style="font-size: 10px; font-family: 'JetBrains Mono'; color: #71717a;">#22c55e</div></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="width: 32px; height: 32px; border-radius: 6px; background: #eab308;"></div>
+          <div><div style="font-size: 11px; color: #fafafa;">Warning</div><div style="font-size: 10px; font-family: 'JetBrains Mono'; color: #71717a;">#eab308</div></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="width: 32px; height: 32px; border-radius: 6px; background: #ef4444;"></div>
+          <div><div style="font-size: 11px; color: #fafafa;">Error</div><div style="font-size: 10px; font-family: 'JetBrains Mono'; color: #71717a;">#ef4444</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Data viz colors -->
+    <div class="glass-card" style="flex: 1; min-width: 200px;">
+      <div class="section-label">Data Viz Classes</div>
+      <div style="display: flex; flex-direction: column; gap: 6px;">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="width: 32px; height: 32px; border-radius: 6px; background: #a78bfa;"></div>
+          <div><div style="font-size: 11px; color: #fafafa;">Class 0</div><div style="font-size: 10px; font-family: 'JetBrains Mono'; color: #71717a;">#a78bfa</div></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="width: 32px; height: 32px; border-radius: 6px; background: #f59322;"></div>
+          <div><div style="font-size: 11px; color: #fafafa;">Class 1</div><div style="font-size: 10px; font-family: 'JetBrains Mono'; color: #71717a;">#f59322</div></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="width: 32px; height: 32px; border-radius: 6px; background: #22d3ee;"></div>
+          <div><div style="font-size: 11px; color: #fafafa;">Class 2</div><div style="font-size: 10px; font-family: 'JetBrains Mono'; color: #71717a;">#22d3ee</div></div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <div style="width: 32px; height: 32px; border-radius: 6px; background: #f472b6;"></div>
+          <div><div style="font-size: 11px; color: #fafafa;">Class 3</div><div style="font-size: 10px; font-family: 'JetBrains Mono'; color: #71717a;">#f472b6</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div style="text-align: center; padding: 32px; color: #52525b; font-size: 12px;">
+  Typography: Inter (body) + JetBrains Mono (metrics & code) · Icons: Lucide React
+</div>
+
+</body>
+</html>

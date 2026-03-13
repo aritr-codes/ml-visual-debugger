@@ -1,0 +1,82 @@
+<h2>Color Direction</h2>
+<p class="subtitle">Which dark mode palette resonates for a ML debugging tool?</p>
+
+<div class="cards">
+  <div class="card" data-choice="midnight" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding: 24px; background: #0a0a0f;">
+      <div style="display: flex; gap: 12px; margin-bottom: 16px;">
+        <div style="width: 48px; height: 48px; border-radius: 8px; background: #1a1a2e;"></div>
+        <div style="width: 48px; height: 48px; border-radius: 8px; background: #16213e;"></div>
+        <div style="width: 48px; height: 48px; border-radius: 8px; background: #0f3460;"></div>
+        <div style="width: 48px; height: 48px; border-radius: 8px; background: #e94560;"></div>
+      </div>
+      <div style="background: #1a1a2e; border-radius: 8px; padding: 16px; border: 1px solid rgba(255,255,255,0.06);">
+        <div style="font-size: 11px; color: #6b7280; margin-bottom: 8px; font-family: monospace;">TRAINING LOSS</div>
+        <div style="font-size: 24px; font-weight: 700; color: #f0f0f0;">0.0342</div>
+        <div style="margin-top: 8px; height: 4px; background: #0f3460; border-radius: 2px;">
+          <div style="width: 72%; height: 100%; background: linear-gradient(90deg, #e94560, #f59322); border-radius: 2px;"></div>
+        </div>
+      </div>
+      <div style="margin-top: 12px; display: flex; gap: 8px;">
+        <div style="padding: 6px 14px; background: #e94560; color: white; border-radius: 6px; font-size: 12px; font-weight: 600;">Train</div>
+        <div style="padding: 6px 14px; background: rgba(255,255,255,0.06); color: #9ca3af; border-radius: 6px; font-size: 12px; border: 1px solid rgba(255,255,255,0.08);">Explain</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>Midnight + Rose</h3>
+      <p>Deep navy-black backgrounds, rose/coral accent. High contrast, dramatic. Think Linear meets a data tool.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="carbon" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding: 24px; background: #0d1117;">
+      <div style="display: flex; gap: 12px; margin-bottom: 16px;">
+        <div style="width: 48px; height: 48px; border-radius: 8px; background: #161b22;"></div>
+        <div style="width: 48px; height: 48px; border-radius: 8px; background: #21262d;"></div>
+        <div style="width: 48px; height: 48px; border-radius: 8px; background: #30363d;"></div>
+        <div style="width: 48px; height: 48px; border-radius: 8px; background: #58a6ff;"></div>
+      </div>
+      <div style="background: #161b22; border-radius: 8px; padding: 16px; border: 1px solid #30363d;">
+        <div style="font-size: 11px; color: #8b949e; margin-bottom: 8px; font-family: monospace;">TRAINING LOSS</div>
+        <div style="font-size: 24px; font-weight: 700; color: #e6edf3;">0.0342</div>
+        <div style="margin-top: 8px; height: 4px; background: #21262d; border-radius: 2px;">
+          <div style="width: 72%; height: 100%; background: linear-gradient(90deg, #58a6ff, #3fb950); border-radius: 2px;"></div>
+        </div>
+      </div>
+      <div style="margin-top: 12px; display: flex; gap: 8px;">
+        <div style="padding: 6px 14px; background: #58a6ff; color: #0d1117; border-radius: 6px; font-size: 12px; font-weight: 600;">Train</div>
+        <div style="padding: 6px 14px; background: #21262d; color: #8b949e; border-radius: 6px; font-size: 12px; border: 1px solid #30363d;">Explain</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>Carbon (GitHub Dark)</h3>
+      <p>GitHub's dark palette — warm grays, blue accent, green for success. Familiar to every developer. Clean and neutral.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="void" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding: 24px; background: #09090b;">
+      <div style="display: flex; gap: 12px; margin-bottom: 16px;">
+        <div style="width: 48px; height: 48px; border-radius: 8px; background: #18181b;"></div>
+        <div style="width: 48px; height: 48px; border-radius: 8px; background: #27272a;"></div>
+        <div style="width: 48px; height: 48px; border-radius: 8px; background: #3f3f46;"></div>
+        <div style="width: 48px; height: 48px; border-radius: 8px; background: #a78bfa;"></div>
+      </div>
+      <div style="background: #18181b; border-radius: 8px; padding: 16px; border: 1px solid rgba(255,255,255,0.06);">
+        <div style="font-size: 11px; color: #71717a; margin-bottom: 8px; font-family: monospace;">TRAINING LOSS</div>
+        <div style="font-size: 24px; font-weight: 700; color: #fafafa;">0.0342</div>
+        <div style="margin-top: 8px; height: 4px; background: #27272a; border-radius: 2px;">
+          <div style="width: 72%; height: 100%; background: linear-gradient(90deg, #a78bfa, #818cf8); border-radius: 2px;"></div>
+        </div>
+      </div>
+      <div style="margin-top: 12px; display: flex; gap: 8px;">
+        <div style="padding: 6px 14px; background: #a78bfa; color: #09090b; border-radius: 6px; font-size: 12px; font-weight: 600;">Train</div>
+        <div style="padding: 6px 14px; background: #27272a; color: #a1a1aa; border-radius: 6px; font-size: 12px; border: 1px solid #3f3f46;">Explain</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>Void + Violet</h3>
+      <p>True black zinc palette, violet/indigo accent. Vercel-inspired. Maximum contrast, ultra-minimal. Modern and sharp.</p>
+    </div>
+  </div>
+</div>

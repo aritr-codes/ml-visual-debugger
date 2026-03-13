@@ -1,0 +1,46 @@
+import { AppShell } from "./components/layout/AppShell.tsx";
+import { DataUpload } from "./components/data/DataUpload.tsx";
+import { DataExplorer } from "./components/data/DataExplorer.tsx";
+import { TrainControls } from "./components/train/TrainControls.tsx";
+import { TrainingPlayback } from "./components/viz/TrainingPlayback.tsx";
+import { PlaygroundMode } from "./components/train/PlaygroundMode.tsx";
+import { ExplainPanel } from "./components/explain/ExplainPanel.tsx";
+import { ModelResults } from "./components/results/ModelResults.tsx";
+import { BiasPanel } from "./components/bias/BiasPanel.tsx";
+import { RunComparison } from "./components/results/RunComparison.tsx";
+import { useUIStore } from "./store/ui-store.ts";
+import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts.ts";
+
+function App() {
+  const activeTab = useUIStore((s) => s.activeTab);
+
+  // Keyboard shortcuts — handlers are tab-aware via the playback/playground components
+  useKeyboardShortcuts();
+
+  const renderTab = () => {
+    switch (activeTab) {
+      case "data":
+        return <DataUpload />;
+      case "explore":
+        return <DataExplorer />;
+      case "train":
+        return <TrainControls />;
+      case "viz":
+        return <TrainingPlayback />;
+      case "playground":
+        return <PlaygroundMode />;
+      case "results":
+        return <ModelResults />;
+      case "explain":
+        return <ExplainPanel />;
+      case "bias":
+        return <BiasPanel />;
+      case "history":
+        return <RunComparison />;
+    }
+  };
+
+  return <AppShell>{renderTab()}</AppShell>;
+}
+
+export default App;

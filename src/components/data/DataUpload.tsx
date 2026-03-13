@@ -1,0 +1,198 @@
+import { useCallback, useState } from "react";
+import { parseCSV, getUniqueValues } from "../../engine/data/parser.ts";
+import { useDatasetStore } from "../../store/dataset-store.ts";
+import { Card } from "../ui/Card.tsx";
+import { Select } from "../ui/Select.tsx";
+import { Button } from "../ui/Button.tsx";
+import { Skeleton } from "../ui/Skeleton.tsx";
+import { Upload } from "lucide-react";
+
+export function DataUpload() {
+  const { rawDataset, fileName, targetColumn, taskType } = useDatasetStore();
+  const {
+    setRawDataset,
+    setTargetColumn,
+    setTaskType,
+  } = useDatasetStore();
+
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const handleFile = useCallback(
+    async (file: File) => {
+      setError(null);
+      setLoading(true);
+      try {
+        const dataset = await parseCSV(file);
+        setRawDataset(dataset, file.name);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to parse CSV");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [setRawDataset]
+  );
+
+  const handleDrop = useCallback(
+    (e: React.DragEvent) => {
+      e.preventDefault();
+      const file = e.dataTransfer.files[0];
+      if (file && file.name.endsWith(".csv")) handleFile(file);
+      else setError("Please upload a .csv file");
+    },
+    [handleFile]
+  );
+
+  const handleInputChange = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (file) handleFile(file);
+    },
+    [handleFile]
+  );
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6">
+      {/* Upload zone */}
+      <div
+        onDrop={handleDrop}
+        onDragOver={(e) => e.preventDefault()}
+        className="border-2 border-dashed border-void-700 rounded-xl p-10 text-center hover:border-violet-400 hover:bg-violet-500/[0.02] transition-all cursor-pointer"
+      >
+        <input
+          type="file"
+          accept=".csv"
+          onChange={handleInputChange}
+          className="hidden"
+          id="csv-upload"
+        />
+        <label htmlFor="csv-upload" className="cursor-pointer">
+          <Upload size={40} className="mx-auto mb-3 text-violet-400 opacity-60" />
+          <p className="text-base font-medium text-text-secondary">
+            Drop a CSV file here or click to upload
+          </p>
+          <p className="text-sm text-text-muted mt-1">
+            Max 50,000 rows. Numeric columns will be auto-detected.
+          </p>
+        </label>
+      </div>
+
+      {loading && (
+        <Card>
+          <Skeleton lines={4} />
+        </Card>
+      )}
+
+      {error && (
+        <div className="bg-error/10 border border-error/20 text-red-400 px-4 py-3 rounded-lg text-sm">
+          {error}
+        </div>
+      )}
+
+      {/* Dataset info */}
+      {rawDataset && (
+        <Card>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-base font-semibold text-text-primary">
+              {fileName}
+            </h2>
+            <span className="text-xs text-text-muted font-mono">
+              {rawDataset.rows.length} rows × {rawDataset.columns.length} cols
+            </span>
+          </div>
+
+          {/* Column summary */}
+          <div className="grid grid-cols-2 gap-4 text-sm mb-5">
+            <div className="text-text-secondary">
+              <span className="font-medium text-text-primary">Numeric:</span>{" "}
+              {rawDataset.numericColumns.length}
+            </div>
+            <div className="text-text-secondary">
+              <span className="font-medium text-text-primary">Categorical:</span>{" "}
+              {rawDataset.categoricalColumns.length}
+            </div>
+          </div>
+
+          {/* Target selection */}
+          <Select
+            label="Target Column"
+            value={targetColumn ?? ""}
+            onChange={(e) => setTargetColumn(e.target.value)}
+            className="mb-4"
+          >
+            <option value="">Select target...</option>
+            {rawDataset.columns.map((col) => (
+              <option key={col} value={col}>
+                {col}
+              </option>
+            ))}
+          </Select>
+
+          {/* Task type */}
+          {targetColumn && (
+            <div className="space-y-2">
+              <label className="block text-xs font-medium text-text-secondary">
+                Task Type
+              </label>
+              <div className="flex gap-2">
+                {(["classification", "regression"] as const).map((t) => (
+                  <Button
+                    key={t}
+                    variant={taskType === t ? "primary" : "secondary"}
+                    size="sm"
+                    onClick={() => setTaskType(t)}
+                  >
+                    {t.charAt(0).toUpperCase() + t.slice(1)}
+                  </Button>
+                ))}
+              </div>
+              {taskType === "classification" && targetColumn && (
+                <p className="text-xs text-text-muted">
+                  {getUniqueValues(rawDataset, targetColumn).length} unique classes
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Data preview */}
+          <details className="mt-5 text-sm">
+            <summary className="cursor-pointer font-medium text-text-muted hover:text-text-secondary transition-colors">
+              Preview (first 5 rows)
+            </summary>
+            <div className="mt-3 overflow-x-auto rounded-lg border border-border-subtle">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr>
+                    {rawDataset.columns.map((col) => (
+                      <th
+                        key={col}
+                        className="border-b border-border-subtle px-3 py-2 text-[10px] font-medium text-text-dim uppercase tracking-wider"
+                      >
+                        {col}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rawDataset.rows.slice(0, 5).map((row, i) => (
+                    <tr key={i} className="hover:bg-void-800/30">
+                      {rawDataset.columns.map((col) => (
+                        <td
+                          key={col}
+                          className="border-b border-void-800/50 px-3 py-1.5 text-xs text-text-secondary font-mono"
+                        >
+                          {String(row[col] ?? "")}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </Card>
+      )}
+    </div>
+  );
+}

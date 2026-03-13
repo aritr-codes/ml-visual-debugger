@@ -1,0 +1,137 @@
+<h2>App Layout Structure</h2>
+<p class="subtitle">How should the main navigation and content be organized?</p>
+
+<div class="cards">
+  <div class="card" data-choice="sidebar" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding: 16px; background: #09090b;">
+      <!-- Sidebar layout mockup -->
+      <div style="display: flex; height: 220px; border-radius: 8px; overflow: hidden; border: 1px solid #27272a;">
+        <!-- Sidebar -->
+        <div style="width: 52px; background: #18181b; border-right: 1px solid #27272a; display: flex; flex-direction: column; align-items: center; padding: 12px 0; gap: 16px;">
+          <div style="width: 28px; height: 28px; border-radius: 6px; background: #a78bfa; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #09090b; font-weight: 700;">ML</div>
+          <div style="width: 28px; height: 28px; border-radius: 6px; background: #27272a; display: flex; align-items: center; justify-content: center;">
+            <div style="width: 14px; height: 14px; border: 2px solid #71717a; border-radius: 3px;"></div>
+          </div>
+          <div style="width: 28px; height: 28px; border-radius: 6px; background: #a78bfa20; border: 1px solid #a78bfa40; display: flex; align-items: center; justify-content: center;">
+            <div style="width: 14px; height: 14px; border: 2px solid #a78bfa; border-radius: 3px;"></div>
+          </div>
+          <div style="width: 28px; height: 28px; border-radius: 6px; background: #27272a; display: flex; align-items: center; justify-content: center;">
+            <div style="width: 14px; height: 14px; border: 2px solid #71717a; border-radius: 3px;"></div>
+          </div>
+          <div style="width: 28px; height: 28px; border-radius: 6px; background: #27272a; display: flex; align-items: center; justify-content: center;">
+            <div style="width: 14px; height: 14px; border: 2px solid #71717a; border-radius: 3px;"></div>
+          </div>
+        </div>
+        <!-- Content -->
+        <div style="flex: 1; background: #09090b; padding: 16px;">
+          <div style="font-size: 14px; font-weight: 600; color: #fafafa; margin-bottom: 4px;">Train Model</div>
+          <div style="font-size: 10px; color: #71717a; margin-bottom: 16px;">Configure algorithm and hyperparameters</div>
+          <div style="display: flex; gap: 12px;">
+            <div style="flex: 1; background: #18181b; border-radius: 8px; padding: 12px; border: 1px solid #27272a;">
+              <div style="font-size: 9px; color: #71717a; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;">Algorithm</div>
+              <div style="height: 6px; background: #27272a; border-radius: 3px; width: 80%; margin-bottom: 6px;"></div>
+              <div style="height: 6px; background: #27272a; border-radius: 3px; width: 60%;"></div>
+            </div>
+            <div style="flex: 1; background: #18181b; border-radius: 8px; padding: 12px; border: 1px solid #27272a;">
+              <div style="font-size: 9px; color: #71717a; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;">Metrics</div>
+              <div style="height: 6px; background: #27272a; border-radius: 3px; width: 70%; margin-bottom: 6px;"></div>
+              <div style="height: 6px; background: #27272a; border-radius: 3px; width: 90%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>Icon Sidebar + Content</h3>
+      <p>Vertical icon rail (like VS Code, Linear). Compact, maximizes content area. Icons with tooltips on hover. Active tab highlighted with accent color.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="topbar" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding: 16px; background: #09090b;">
+      <!-- Top bar layout mockup -->
+      <div style="height: 220px; border-radius: 8px; overflow: hidden; border: 1px solid #27272a; display: flex; flex-direction: column;">
+        <!-- Header -->
+        <div style="background: #18181b; border-bottom: 1px solid #27272a; padding: 10px 16px; display: flex; align-items: center; gap: 16px;">
+          <div style="font-size: 13px; font-weight: 700; color: #fafafa; display: flex; align-items: center; gap: 6px;">
+            <span style="color: #a78bfa;">ML</span> Visual Debugger
+          </div>
+          <div style="flex: 1;"></div>
+          <div style="font-size: 10px; color: #71717a;">Learn</div>
+          <div style="font-size: 10px; color: #71717a;">Export</div>
+        </div>
+        <!-- Tabs -->
+        <div style="background: #09090b; border-bottom: 1px solid #27272a; padding: 0 16px; display: flex; gap: 0;">
+          <div style="padding: 8px 14px; font-size: 10px; color: #71717a; border-bottom: 2px solid transparent;">Data</div>
+          <div style="padding: 8px 14px; font-size: 10px; color: #71717a; border-bottom: 2px solid transparent;">Explore</div>
+          <div style="padding: 8px 14px; font-size: 10px; color: #fafafa; border-bottom: 2px solid #a78bfa; font-weight: 500;">Train</div>
+          <div style="padding: 8px 14px; font-size: 10px; color: #71717a; border-bottom: 2px solid transparent;">Visualize</div>
+          <div style="padding: 8px 14px; font-size: 10px; color: #71717a; border-bottom: 2px solid transparent;">Results</div>
+        </div>
+        <!-- Content -->
+        <div style="flex: 1; background: #09090b; padding: 16px;">
+          <div style="display: flex; gap: 12px;">
+            <div style="flex: 1; background: #18181b; border-radius: 8px; padding: 12px; border: 1px solid #27272a;">
+              <div style="font-size: 9px; color: #71717a; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;">Algorithm</div>
+              <div style="height: 6px; background: #27272a; border-radius: 3px; width: 80%; margin-bottom: 6px;"></div>
+              <div style="height: 6px; background: #27272a; border-radius: 3px; width: 60%;"></div>
+            </div>
+            <div style="flex: 1; background: #18181b; border-radius: 8px; padding: 12px; border: 1px solid #27272a;">
+              <div style="font-size: 9px; color: #71717a; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;">Metrics</div>
+              <div style="height: 6px; background: #27272a; border-radius: 3px; width: 70%; margin-bottom: 6px;"></div>
+              <div style="height: 6px; background: #27272a; border-radius: 3px; width: 90%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>Top Header + Tab Bar</h3>
+      <p>Keep current horizontal tab pattern but redesigned. Clean header with branding, horizontal tabs below with accent underline. Simple, familiar navigation.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="hybrid" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding: 16px; background: #09090b;">
+      <!-- Hybrid layout -->
+      <div style="display: flex; height: 220px; border-radius: 8px; overflow: hidden; border: 1px solid #27272a;">
+        <!-- Sidebar -->
+        <div style="width: 200px; background: #18181b; border-right: 1px solid #27272a; padding: 12px;">
+          <div style="font-size: 12px; font-weight: 700; color: #fafafa; margin-bottom: 2px; display: flex; align-items: center; gap: 6px;">
+            <span style="color: #a78bfa;">ML</span> Debugger
+          </div>
+          <div style="font-size: 9px; color: #52525b; margin-bottom: 16px;">Visual Machine Learning</div>
+
+          <div style="font-size: 8px; color: #52525b; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px;">Workflow</div>
+          <div style="padding: 6px 8px; font-size: 10px; color: #71717a; border-radius: 4px; margin-bottom: 2px;">Data Upload</div>
+          <div style="padding: 6px 8px; font-size: 10px; color: #71717a; border-radius: 4px; margin-bottom: 2px;">Explore</div>
+          <div style="padding: 6px 8px; font-size: 10px; color: #fafafa; border-radius: 4px; margin-bottom: 2px; background: #a78bfa15; border-left: 2px solid #a78bfa;">Train</div>
+          <div style="padding: 6px 8px; font-size: 10px; color: #71717a; border-radius: 4px; margin-bottom: 2px;">Visualize</div>
+
+          <div style="font-size: 8px; color: #52525b; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; margin-top: 12px;">Analysis</div>
+          <div style="padding: 6px 8px; font-size: 10px; color: #71717a; border-radius: 4px; margin-bottom: 2px;">Results</div>
+          <div style="padding: 6px 8px; font-size: 10px; color: #71717a; border-radius: 4px; margin-bottom: 2px;">Explain</div>
+        </div>
+        <!-- Content -->
+        <div style="flex: 1; background: #09090b; padding: 16px;">
+          <div style="font-size: 14px; font-weight: 600; color: #fafafa; margin-bottom: 4px;">Train Model</div>
+          <div style="font-size: 10px; color: #71717a; margin-bottom: 16px;">Configure and run training</div>
+          <div style="display: flex; gap: 12px;">
+            <div style="flex: 1; background: #18181b; border-radius: 8px; padding: 12px; border: 1px solid #27272a;">
+              <div style="font-size: 9px; color: #71717a; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;">Algorithm</div>
+              <div style="height: 6px; background: #27272a; border-radius: 3px; width: 80%;"></div>
+            </div>
+            <div style="flex: 1; background: #18181b; border-radius: 8px; padding: 12px; border: 1px solid #27272a;">
+              <div style="font-size: 9px; color: #71717a; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px;">Metrics</div>
+              <div style="height: 6px; background: #27272a; border-radius: 3px; width: 70%;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>Full Sidebar with Sections</h3>
+      <p>Named sidebar with grouped navigation (Workflow / Analysis). Shows labels, not just icons. More discoverable but takes horizontal space. Like Notion or Slack.</p>
+    </div>
+  </div>
+</div>

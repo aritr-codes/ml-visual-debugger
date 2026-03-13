@@ -1,0 +1,106 @@
+<h2>Component & Card Style</h2>
+<p class="subtitle">How should cards, inputs, and interactive elements feel?</p>
+
+<div class="cards">
+  <div class="card" data-choice="glass" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding: 24px; background: #09090b;">
+      <!-- Glassmorphism cards -->
+      <div style="background: rgba(255,255,255,0.03); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.06); border-radius: 12px; padding: 20px; margin-bottom: 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+          <div>
+            <div style="font-size: 10px; color: #71717a; text-transform: uppercase; letter-spacing: 1px;">Accuracy</div>
+            <div style="font-size: 28px; font-weight: 700; color: #fafafa; margin-top: 4px;">94.7<span style="font-size: 14px; color: #71717a;">%</span></div>
+          </div>
+          <div style="width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, #a78bfa20, #818cf820); display: flex; align-items: center; justify-content: center; border: 1px solid #a78bfa30;">
+            <span style="font-size: 16px; color: #a78bfa;">↗</span>
+          </div>
+        </div>
+        <div style="height: 3px; background: #27272a; border-radius: 2px;">
+          <div style="width: 94.7%; height: 100%; background: linear-gradient(90deg, #a78bfa, #818cf8); border-radius: 2px;"></div>
+        </div>
+      </div>
+      <!-- Input -->
+      <div style="background: rgba(255,255,255,0.03); border: 1px solid #3f3f46; border-radius: 8px; padding: 10px 14px; font-size: 12px; color: #a1a1aa; display: flex; justify-content: space-between;">
+        <span>Learning Rate</span>
+        <span style="color: #a78bfa; font-family: monospace;">0.001</span>
+      </div>
+      <!-- Button -->
+      <div style="margin-top: 12px; display: flex; gap: 8px;">
+        <div style="flex: 1; padding: 10px; background: linear-gradient(135deg, #a78bfa, #7c3aed); color: white; border-radius: 8px; font-size: 12px; font-weight: 600; text-align: center;">Start Training</div>
+        <div style="padding: 10px 16px; background: #27272a; color: #a1a1aa; border-radius: 8px; font-size: 12px; border: 1px solid #3f3f46;">Reset</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>Glassy & Gradient</h3>
+      <p>Subtle glass effect on cards, gradient accents on primary actions, soft glow borders. Elegant and refined. Think Arc browser or Raycast.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="flat" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding: 24px; background: #09090b;">
+      <!-- Flat solid cards -->
+      <div style="background: #18181b; border: 1px solid #27272a; border-radius: 8px; padding: 20px; margin-bottom: 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+          <div>
+            <div style="font-size: 10px; color: #71717a; text-transform: uppercase; letter-spacing: 1px;">Accuracy</div>
+            <div style="font-size: 28px; font-weight: 700; color: #fafafa; margin-top: 4px;">94.7<span style="font-size: 14px; color: #71717a;">%</span></div>
+          </div>
+          <div style="width: 36px; height: 36px; border-radius: 8px; background: #27272a; display: flex; align-items: center; justify-content: center;">
+            <span style="font-size: 14px; color: #a78bfa;">↗</span>
+          </div>
+        </div>
+        <div style="height: 2px; background: #27272a; border-radius: 1px;">
+          <div style="width: 94.7%; height: 100%; background: #a78bfa; border-radius: 1px;"></div>
+        </div>
+      </div>
+      <!-- Input -->
+      <div style="background: #18181b; border: 1px solid #27272a; border-radius: 6px; padding: 10px 14px; font-size: 12px; color: #a1a1aa; display: flex; justify-content: space-between;">
+        <span>Learning Rate</span>
+        <span style="color: #fafafa; font-family: monospace;">0.001</span>
+      </div>
+      <!-- Button -->
+      <div style="margin-top: 12px; display: flex; gap: 8px;">
+        <div style="flex: 1; padding: 10px; background: #a78bfa; color: #09090b; border-radius: 6px; font-size: 12px; font-weight: 600; text-align: center;">Start Training</div>
+        <div style="padding: 10px 16px; background: #18181b; color: #a1a1aa; border-radius: 6px; font-size: 12px; border: 1px solid #27272a;">Reset</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>Flat & Solid</h3>
+      <p>Clean solid backgrounds, sharp borders, no gradients. Maximum clarity. Think Vercel, shadcn/ui. Let content speak without decoration.</p>
+    </div>
+  </div>
+
+  <div class="card" data-choice="elevated" onclick="toggleSelect(this)">
+    <div class="card-image" style="padding: 24px; background: #09090b;">
+      <!-- Elevated cards with subtle shadow -->
+      <div style="background: #18181b; border-radius: 12px; padding: 20px; margin-bottom: 12px; box-shadow: 0 4px 24px rgba(0,0,0,0.4), 0 0 0 1px rgba(255,255,255,0.04);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+          <div>
+            <div style="font-size: 10px; color: #71717a; text-transform: uppercase; letter-spacing: 1px;">Accuracy</div>
+            <div style="font-size: 28px; font-weight: 700; color: #fafafa; margin-top: 4px;">94.7<span style="font-size: 14px; color: #71717a;">%</span></div>
+          </div>
+          <div style="width: 40px; height: 40px; border-radius: 10px; background: #a78bfa15; display: flex; align-items: center; justify-content: center;">
+            <span style="font-size: 16px; color: #a78bfa;">↗</span>
+          </div>
+        </div>
+        <div style="height: 3px; background: #27272a; border-radius: 2px;">
+          <div style="width: 94.7%; height: 100%; background: #a78bfa; border-radius: 2px; box-shadow: 0 0 12px #a78bfa40;"></div>
+        </div>
+      </div>
+      <!-- Input -->
+      <div style="background: #18181b; border-radius: 8px; padding: 10px 14px; font-size: 12px; color: #a1a1aa; display: flex; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,0.3), 0 0 0 1px rgba(255,255,255,0.04);">
+        <span>Learning Rate</span>
+        <span style="color: #fafafa; font-family: monospace;">0.001</span>
+      </div>
+      <!-- Button -->
+      <div style="margin-top: 12px; display: flex; gap: 8px;">
+        <div style="flex: 1; padding: 10px; background: #a78bfa; color: #09090b; border-radius: 8px; font-size: 12px; font-weight: 600; text-align: center; box-shadow: 0 2px 12px #a78bfa30;">Start Training</div>
+        <div style="padding: 10px 16px; background: #18181b; color: #a1a1aa; border-radius: 8px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.3), 0 0 0 1px rgba(255,255,255,0.04);">Reset</div>
+      </div>
+    </div>
+    <div class="card-body">
+      <h3>Elevated & Glowing</h3>
+      <p>Cards with deep shadows for depth, subtle glow on accent elements. Feels layered and dimensional. Progress bars and active elements have soft glow halos.</p>
+    </div>
+  </div>
+</div>
