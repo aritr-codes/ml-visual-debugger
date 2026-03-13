@@ -1,6 +1,7 @@
 import * as d3 from "d3";
 import { COLORS } from "./colors.ts";
 import type { NetworkWeightInfo } from "../engine/trainers/mlp.ts";
+import { createChartTooltip, fmt } from "./chart-tooltip.ts";
 
 /**
  * Render an SVG network topology diagram with colored edges.
@@ -58,6 +59,8 @@ export function renderNetworkDiagram(
     .range([COLORS.heatmapNegative, COLORS.gridLine, COLORS.heatmapPositive])
     .clamp(true);
 
+  const tooltip = createChartTooltip(container);
+
   // Draw edges
   g.selectAll("line.weight")
     .data(info.weights)
@@ -69,13 +72,23 @@ export function renderNetworkDiagram(
     .attr("y2", (d) => nodePositions[d.to[0]][d.to[1]].y)
     .attr("stroke", (d) => weightColorScale(d.weight))
     .attr("stroke-width", (d) => Math.max(0.5, (Math.abs(d.weight) / maxWeight) * 3))
-    .attr("opacity", 0.7);
+    .attr("opacity", 0.7)
+    .style("cursor", "pointer")
+    .on("mousemove", (event: MouseEvent, d) => {
+      tooltip.show(
+        event.offsetX,
+        event.offsetY,
+        `<span class="tt-dim">Weight:</span> <span class="tt-value">${fmt(d.weight)}</span>`
+      );
+    })
+    .on("mouseleave", () => tooltip.hide());
 
   // Draw nodes
   const nodeRadius = 10;
   for (let l = 0; l < nLayers; l++) {
     const isInput = l === 0;
     const isOutput = l === nLayers - 1;
+    const layerLabel = isInput ? "Input" : isOutput ? "Output" : `Hidden ${l}`;
 
     g.selectAll(`circle.layer-${l}`)
       .data(nodePositions[l])
@@ -86,7 +99,19 @@ export function renderNetworkDiagram(
       .attr("r", nodeRadius)
       .attr("fill", isOutput ? COLORS.primary : isInput ? COLORS.background : COLORS.surface)
       .attr("stroke", isInput ? COLORS.primary : isOutput ? COLORS.primary : COLORS.border)
-      .attr("stroke-width", 2);
+      .attr("stroke-width", 2)
+      .style("cursor", "pointer")
+      .on("mousemove", (event: MouseEvent) => {
+        const el = event.currentTarget as SVGCircleElement;
+        const siblings = el.parentElement?.querySelectorAll("circle");
+        const n = siblings ? Array.from(siblings).indexOf(el) : 0;
+        tooltip.show(
+          event.offsetX,
+          event.offsetY,
+          `<span class="tt-label">${layerLabel}, Neuron ${n + 1}</span>`
+        );
+      })
+      .on("mouseleave", () => tooltip.hide());
 
     // Layer labels
     const labelY = -10;

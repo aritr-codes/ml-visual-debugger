@@ -2,6 +2,7 @@ import * as d3 from "d3";
 import { COLORS } from "./colors.ts";
 import { dot, sigmoid } from "../engine/math.ts";
 import type { TrainingSnapshot } from "../engine/types.ts";
+import { createChartTooltip, fmt } from "./chart-tooltip.ts";
 
 const MARGIN = { top: 30, right: 20, bottom: 40, left: 60 };
 
@@ -156,7 +157,7 @@ export function renderGradientPathRegression(
   );
 
   renderContourWithPath(container, xx, yy, Z, coefPath, interceptPath,
-    `Coefficient (${featureName})`, "Intercept", "Gradient Descent Path", width, height);
+    `Coefficient (${featureName})`, "Intercept", "Gradient Descent Path", width, height, snapshots);
 }
 
 /**
@@ -212,7 +213,7 @@ export function renderGradientPathClassification(
   );
 
   renderContourWithPath(container, xx, yy, Z, coefXPath, coefYPath,
-    `Coefficient (${featureNameX})`, `Coefficient (${featureNameY})`, "Gradient Descent Path", width, height);
+    `Coefficient (${featureNameX})`, `Coefficient (${featureNameY})`, "Gradient Descent Path", width, height, snapshots);
 }
 
 /** Shared rendering: contour + path */
@@ -221,7 +222,8 @@ function renderContourWithPath(
   xx: number[][], yy: number[][], Z: number[][],
   pathX: number[], pathY: number[],
   xLabel: string, yLabel: string, title: string,
-  width: number, height: number
+  width: number, height: number,
+  snapshots?: TrainingSnapshot[]
 ): void {
   const w = width - MARGIN.left - MARGIN.right;
   const h = height - MARGIN.top - MARGIN.bottom;
@@ -288,6 +290,8 @@ function renderContourWithPath(
     .attr("d", line);
 
   // Path points
+  const tooltip = createChartTooltip(container);
+
   g.selectAll(".path-dot")
     .data(d3.range(pathX.length))
     .join("circle")
@@ -295,7 +299,18 @@ function renderContourWithPath(
     .attr("cx", (i) => xScale(pathX[i]))
     .attr("cy", (i) => yScale(pathY[i]))
     .attr("r", 2.5)
-    .attr("fill", COLORS.primary);
+    .attr("fill", COLORS.primary)
+    .attr("cursor", "crosshair")
+    .on("mouseenter", (event: MouseEvent, i: number) => {
+      const snap = snapshots?.[i];
+      const loss = snap ? (snap.metrics["loss"] ?? snap.metrics[Object.keys(snap.metrics)[0]] ?? 0) : 0;
+      tooltip.show(event.offsetX, event.offsetY,
+        `<div class="tt-label">Step ${i + 1}</div>` +
+        `<div><span class="tt-dim">Loss:</span> <span class="tt-value">${fmt(loss)}</span></div>`
+      );
+    })
+    .on("mousemove", (event: MouseEvent) => tooltip.show(event.offsetX, event.offsetY))
+    .on("mouseleave", () => tooltip.hide());
 
   // Start marker
   g.append("circle")

@@ -2,6 +2,7 @@ import * as d3 from "d3";
 import { heatmapColorScale, COLORS } from "./colors.ts";
 import { dot } from "../engine/math.ts";
 import type { TrainingSnapshot } from "../engine/types.ts";
+import { createChartTooltip, fmt } from "./chart-tooltip.ts";
 
 /**
  * Decision boundary heatmap rendered on Canvas + SVG data point overlay.
@@ -144,6 +145,19 @@ export function renderBoundary(
   const classes = [...new Set(yTrain)].sort((a, b) => a - b);
   const classColor = (c: number) => COLORS.classColors[classes.indexOf(c) % COLORS.classColors.length];
 
+  // Compute predictions for tooltip
+  const predictions = XTrain.map((row) => {
+    if (isBinary) {
+      const decision = dot(coef[0], row) + intercept[0];
+      return decision >= 0 ? classes[classes.length - 1] : classes[0];
+    } else {
+      const scores = coef.map((w, c) => dot(w, row) + intercept[c]);
+      return classes[scores.indexOf(Math.max(...scores))];
+    }
+  });
+
+  const tooltip = createChartTooltip(container);
+
   g.selectAll("circle")
     .data(XTrain)
     .join("circle")
@@ -153,7 +167,18 @@ export function renderBoundary(
     .attr("fill", (_, i) => classColor(yTrain[i]))
     .attr("stroke", COLORS.background)
     .attr("stroke-width", 1)
-    .attr("opacity", 0.85);
+    .attr("opacity", 0.85)
+    .on("mousemove", (event: MouseEvent, row) => {
+      const i = XTrain.indexOf(row);
+      tooltip.show(
+        event.offsetX,
+        event.offsetY,
+        `<span class="tt-label">Point (${fmt(row[featureX])}, ${fmt(row[featureY])})</span>` +
+        ` — <span class="tt-dim">True:</span> <span class="tt-value">${yTrain[i]}</span>` +
+        `, <span class="tt-dim">Predicted:</span> <span class="tt-value">${predictions[i]}</span>`
+      );
+    })
+    .on("mouseleave", () => tooltip.hide());
 
   // Axes
   g.append("g")
@@ -300,6 +325,10 @@ export function renderModelBoundary(
 
   const classColor = (c: number) => COLORS.classColors[classes.indexOf(c) % COLORS.classColors.length];
 
+  // Compute predictions per point for tooltip
+  const pointPredictions = predict(XTrain);
+  const tooltip2 = createChartTooltip(container);
+
   g.selectAll("circle")
     .data(XTrain)
     .join("circle")
@@ -309,7 +338,18 @@ export function renderModelBoundary(
     .attr("fill", (_, i) => classColor(yTrain[i]))
     .attr("stroke", COLORS.background)
     .attr("stroke-width", 1)
-    .attr("opacity", 0.85);
+    .attr("opacity", 0.85)
+    .on("mousemove", (event: MouseEvent, row) => {
+      const i = XTrain.indexOf(row);
+      tooltip2.show(
+        event.offsetX,
+        event.offsetY,
+        `<span class="tt-label">Point (${fmt(row[featureX])}, ${fmt(row[featureY])})</span>` +
+        ` — <span class="tt-dim">True:</span> <span class="tt-value">${yTrain[i]}</span>` +
+        `, <span class="tt-dim">Predicted:</span> <span class="tt-value">${pointPredictions[i]}</span>`
+      );
+    })
+    .on("mouseleave", () => tooltip2.hide());
 
   g.append("g").attr("transform", `translate(0,${h})`).call(d3.axisBottom(xScale).ticks(6)).selectAll("text").style("font-size", "10px");
   g.append("g").call(d3.axisLeft(yScale).ticks(6)).selectAll("text").style("font-size", "10px");

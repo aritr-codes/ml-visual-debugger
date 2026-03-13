@@ -10,6 +10,7 @@
 import * as d3 from "d3";
 import { COLORS } from "./colors.ts";
 import type { ShapValues } from "../engine/types.ts";
+import { createChartTooltip, fmt } from "./chart-tooltip.ts";
 
 const MARGIN = { top: 20, right: 30, bottom: 40, left: 120 };
 
@@ -93,6 +94,9 @@ export function renderShapBeeswarm(
     .attr("stroke", COLORS.gridLine)
     .attr("stroke-dasharray", "3,3");
 
+  // Tooltip
+  const tooltip = createChartTooltip(container);
+
   // Dots
   for (const fIdx of sortedIndices) {
     // Normalize feature values for coloring
@@ -106,16 +110,27 @@ export function renderShapBeeswarm(
 
     for (let i = 0; i < nSamples; i++) {
       const shapVal = values[i][fIdx];
-      const normVal = (fVals[i] - fMin) / fRange;
+      const featureVal = fVals[i];
+      const normVal = (featureVal - fMin) / fRange;
       // Jitter y to avoid overlap (deterministic based on index)
       const jitter = ((i % 7) - 3) / 3 * jitterRange;
+      const feature = featureNames[fIdx];
 
       g.append("circle")
         .attr("cx", xScale(shapVal))
         .attr("cy", bandCenter + jitter)
         .attr("r", 2.5)
         .attr("fill", colorScale(normVal))
-        .attr("opacity", 0.7);
+        .attr("opacity", 0.7)
+        .style("cursor", "pointer")
+        .on("mousemove", (event: MouseEvent) => {
+          tooltip.show(
+            event.offsetX,
+            event.offsetY,
+            `<span class="tt-label">${feature}</span> — SHAP: <span class="tt-value">${fmt(shapVal)}</span>, Value: <span class="tt-dim">${fmt(featureVal)}</span>`
+          );
+        })
+        .on("mouseleave", () => tooltip.hide());
     }
   }
 
@@ -214,6 +229,9 @@ export function renderShapBar(
     .append("g")
     .attr("transform", `translate(${MARGIN.left},${MARGIN.top})`);
 
+  // Tooltip
+  const tooltip = createChartTooltip(container);
+
   g.selectAll("rect")
     .data(meanAbsShap)
     .join("rect")
@@ -222,7 +240,16 @@ export function renderShapBar(
     .attr("width", (d) => xScale(d.value))
     .attr("height", yScale.bandwidth())
     .attr("fill", COLORS.shapPositive)
-    .attr("rx", 2);
+    .attr("rx", 2)
+    .style("cursor", "pointer")
+    .on("mousemove", (event: MouseEvent, d) => {
+      tooltip.show(
+        event.offsetX,
+        event.offsetY,
+        `<span class="tt-label">${d.name}</span> — Mean |SHAP|: <span class="tt-value">${fmt(d.value)}</span>`
+      );
+    })
+    .on("mouseleave", () => tooltip.hide());
 
   // Y axis
   g.append("g").call(d3.axisLeft(yScale)).selectAll("text").style("font-size", "11px");
@@ -296,6 +323,9 @@ export function renderShapForce(
   const barHeight = Math.min(24, h * 0.6);
   const barY = (h - barHeight) / 2;
 
+  // Tooltip
+  const tooltip = createChartTooltip(container);
+
   // Draw stacked bars
   let x = baseValue;
   for (const { v, i } of sorted) {
@@ -303,6 +333,8 @@ export function renderShapForce(
     const x1 = xScale(x + v);
     const barX = Math.min(x0, x1);
     const barW = Math.abs(x1 - x0);
+    const feature = featureNames[i];
+    const contribution = v;
 
     if (barW > 1) {
       g.append("rect")
@@ -311,7 +343,16 @@ export function renderShapForce(
         .attr("width", barW)
         .attr("height", barHeight)
         .attr("fill", v >= 0 ? COLORS.shapPositive : COLORS.shapNegative)
-        .attr("opacity", 0.7);
+        .attr("opacity", 0.7)
+        .style("cursor", "pointer")
+        .on("mousemove", (event: MouseEvent) => {
+          tooltip.show(
+            event.offsetX,
+            event.offsetY,
+            `<span class="tt-label">${feature}</span>: <span class="tt-value">${fmt(contribution)}</span>`
+          );
+        })
+        .on("mouseleave", () => tooltip.hide());
 
       // Label if wide enough
       if (barW > 30) {
@@ -428,15 +469,32 @@ export function renderShapDependence(
       .attr("stroke-dasharray", "3,3");
   }
 
+  // Tooltip
+  const tooltip = createChartTooltip(container);
+
+  const feature = featureNames[featureIdx];
+
   // Dots
   for (let i = 0; i < nSamples; i++) {
     const normInter = (interVals[i] - interMin) / interRange;
+    const featureVal = xVals[i];
+    const shapVal = yVals[i];
+
     g.append("circle")
-      .attr("cx", xScale(xVals[i]))
-      .attr("cy", yScale(yVals[i]))
+      .attr("cx", xScale(featureVal))
+      .attr("cy", yScale(shapVal))
       .attr("r", 3)
       .attr("fill", colorScale(normInter))
-      .attr("opacity", 0.7);
+      .attr("opacity", 0.7)
+      .style("cursor", "pointer")
+      .on("mousemove", (event: MouseEvent) => {
+        tooltip.show(
+          event.offsetX,
+          event.offsetY,
+          `<span class="tt-label">${feature}</span>: <span class="tt-dim">${fmt(featureVal)}</span> — SHAP: <span class="tt-value">${fmt(shapVal)}</span>`
+        );
+      })
+      .on("mouseleave", () => tooltip.hide());
   }
 
   // Axes

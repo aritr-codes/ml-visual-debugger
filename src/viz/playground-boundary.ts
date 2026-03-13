@@ -1,5 +1,6 @@
 import * as d3 from "d3";
 import { heatmapColorScale, COLORS } from "./colors.ts";
+import { createChartTooltip, fmt } from "./chart-tooltip.ts";
 
 const MARGIN = { top: 10, right: 10, bottom: 10, left: 10 };
 const WIDTH = 400;
@@ -86,6 +87,8 @@ export function renderPlaygroundBoundary(
   const g = svg.append("g")
     .attr("transform", `translate(${MARGIN.left},${MARGIN.top})`);
 
+  const tooltip = createChartTooltip(container);
+
   if (isClassification) {
     const classes = [...new Set(yData)].sort((a, b) => a - b);
     const classColor = (c: number) => COLORS.classColors[classes.indexOf(c) % COLORS.classColors.length];
@@ -99,7 +102,17 @@ export function renderPlaygroundBoundary(
       .attr("fill", (_, i) => classColor(yData[i]))
       .attr("stroke", COLORS.background)
       .attr("stroke-width", 0.8)
-      .attr("opacity", 0.9);
+      .attr("opacity", 0.9)
+      .on("mousemove", (event: MouseEvent, row) => {
+        const i = XData.indexOf(row);
+        tooltip.show(
+          event.offsetX,
+          event.offsetY,
+          `<span class="tt-label">(${fmt(row[0])}, ${fmt(row[1])})</span>` +
+          ` — <span class="tt-dim">Class:</span> <span class="tt-value">${yData[i]}</span>`
+        );
+      })
+      .on("mouseleave", () => tooltip.hide());
   } else {
     // Regression: color by target value
     const yMin = Math.min(...yData);
@@ -115,7 +128,17 @@ export function renderPlaygroundBoundary(
       .attr("fill", (_, i) => colorScale(((yData[i] - yMin) / range) * 2 - 1))
       .attr("stroke", COLORS.background)
       .attr("stroke-width", 0.8)
-      .attr("opacity", 0.9);
+      .attr("opacity", 0.9)
+      .on("mousemove", (event: MouseEvent, row) => {
+        const i = XData.indexOf(row);
+        tooltip.show(
+          event.offsetX,
+          event.offsetY,
+          `<span class="tt-label">(${fmt(row[0])}, ${fmt(row[1])})</span>` +
+          ` — <span class="tt-dim">Value:</span> <span class="tt-value">${fmt(yData[i])}</span>`
+        );
+      })
+      .on("mouseleave", () => tooltip.hide());
   }
 
   (container as HTMLElement).style.position = "relative";

@@ -6,6 +6,7 @@
 import * as d3 from "d3";
 import type { BiasReport } from "../engine/types.ts";
 import { COLORS } from "./colors.ts";
+import { createChartTooltip, fmt } from "./chart-tooltip.ts";
 
 const GROUP_COLORS = COLORS.classColors;
 const MARGIN = { top: 30, right: 20, bottom: 50, left: 60 };
@@ -45,28 +46,41 @@ export function renderGroupSizes(
     .nice()
     .range([h, 0]);
 
+  const tooltip = createChartTooltip(container);
+
   // Bars
+  const sizeData = report.groupSizes.map((value, i) => ({ value, label: report.groupLabels[i] }));
   g.selectAll("rect")
-    .data(report.groupSizes)
+    .data(sizeData)
     .join("rect")
-    .attr("x", (_, i) => x(report.groupLabels[i])!)
-    .attr("y", (d) => y(d))
+    .attr("x", (d) => x(d.label)!)
+    .attr("y", (d) => y(d.value))
     .attr("width", x.bandwidth())
-    .attr("height", (d) => h - y(d))
+    .attr("height", (d) => h - y(d.value))
     .attr("fill", (_, i) => GROUP_COLORS[i % GROUP_COLORS.length])
-    .attr("rx", 3);
+    .attr("rx", 3)
+    .style("cursor", "pointer")
+    .on("mousemove", (event: MouseEvent, d) => {
+      tooltip.show(
+        event.offsetX,
+        event.offsetY,
+        `<span class="tt-label">${d.label}</span>` +
+        ` — <span class="tt-dim">Group Size:</span> <span class="tt-value">${d.value}</span>`
+      );
+    })
+    .on("mouseleave", () => tooltip.hide());
 
   // Labels
   g.selectAll(".bar-label")
-    .data(report.groupSizes)
+    .data(sizeData)
     .join("text")
     .attr("class", "bar-label")
-    .attr("x", (_, i) => x(report.groupLabels[i])! + x.bandwidth() / 2)
-    .attr("y", (d) => y(d) - 5)
+    .attr("x", (d) => x(d.label)! + x.bandwidth() / 2)
+    .attr("y", (d) => y(d.value) - 5)
     .attr("text-anchor", "middle")
     .attr("font-size", 11)
     .attr("fill", COLORS.axisText)
-    .text((d) => d);
+    .text((d) => d.value);
 
   // Axes
   g.append("g")
@@ -133,6 +147,8 @@ export function renderClassificationBias(
     .attr("width", width)
     .attr("height", height);
 
+  const tooltipCls = createChartTooltip(container);
+
   panels.forEach((panel, pi) => {
     const col = pi % cols;
     const row = Math.floor(pi / cols);
@@ -150,26 +166,38 @@ export function renderClassificationBias(
     const x = d3.scaleBand().domain(labels).range([0, cw]).padding(0.3);
     const y = d3.scaleLinear().domain([0, maxVal]).nice().range([ch, 0]);
 
+    const clsData = safeValues.map((value, i) => ({ value, label: labels[i] }));
     g.selectAll("rect")
-      .data(safeValues)
+      .data(clsData)
       .join("rect")
-      .attr("x", (_, i) => x(labels[i])!)
-      .attr("y", (d) => y(d))
+      .attr("x", (d) => x(d.label)!)
+      .attr("y", (d) => y(d.value))
       .attr("width", x.bandwidth())
-      .attr("height", (d) => ch - y(d))
+      .attr("height", (d) => ch - y(d.value))
       .attr("fill", (_, i) => GROUP_COLORS[i % GROUP_COLORS.length])
-      .attr("rx", 2);
+      .attr("rx", 2)
+      .style("cursor", "pointer")
+      .on("mousemove", (event: MouseEvent, d) => {
+        tooltipCls.show(
+          event.offsetX + col * cellW,
+          event.offsetY + row * cellH,
+          `<span class="tt-label">${d.label}</span>` +
+          ` — <span class="tt-dim">${panel.title}:</span> <span class="tt-value">${fmt(d.value)}</span>`
+        );
+      })
+      .on("mouseleave", () => tooltipCls.hide());
 
+    const rawData = panel.values.map((v, i) => ({ raw: v, label: labels[i] }));
     g.selectAll(".val-label")
-      .data(panel.values)
+      .data(rawData)
       .join("text")
       .attr("class", "val-label")
-      .attr("x", (_, i) => x(labels[i])! + x.bandwidth() / 2)
-      .attr("y", (d) => y(isNaN(d) ? 0 : d) - 4)
+      .attr("x", (d) => x(d.label)! + x.bandwidth() / 2)
+      .attr("y", (d) => y(isNaN(d.raw) ? 0 : d.raw) - 4)
       .attr("text-anchor", "middle")
       .attr("font-size", 9)
       .attr("fill", COLORS.axisText)
-      .text((d) => (isNaN(d) ? "N/A" : d.toFixed(3)));
+      .text((d) => (isNaN(d.raw) ? "N/A" : d.raw.toFixed(3)));
 
     g.append("g")
       .attr("transform", `translate(0,${ch})`)
@@ -227,6 +255,8 @@ export function renderRegressionBias(
     .attr("width", width)
     .attr("height", height);
 
+  const tooltipReg = createChartTooltip(container);
+
   panels.forEach((panel, pi) => {
     const g = svg
       .append("g")
@@ -249,30 +279,41 @@ export function renderRegressionBias(
 
     const zero = y(0);
 
+    const regData = panel.values.map((value, i) => ({ value, label: labels[i] }));
     g.selectAll("rect")
-      .data(panel.values)
+      .data(regData)
       .join("rect")
-      .attr("x", (_, i) => x(labels[i])!)
-      .attr("y", (d) => (d >= 0 ? y(d) : zero))
+      .attr("x", (d) => x(d.label)!)
+      .attr("y", (d) => (d.value >= 0 ? y(d.value) : zero))
       .attr("width", x.bandwidth())
-      .attr("height", (d) => Math.abs(y(d) - zero))
+      .attr("height", (d) => Math.abs(y(d.value) - zero))
       .attr(
         "fill",
         (d, i) =>
-          panel.signed ? (d >= 0 ? "#4ade80" : "#f87171") : GROUP_COLORS[i % GROUP_COLORS.length]
+          panel.signed ? (d.value >= 0 ? "#4ade80" : "#f87171") : GROUP_COLORS[i % GROUP_COLORS.length]
       )
-      .attr("rx", 2);
+      .attr("rx", 2)
+      .style("cursor", "pointer")
+      .on("mousemove", (event: MouseEvent, d) => {
+        tooltipReg.show(
+          event.offsetX + pi * cellW,
+          event.offsetY,
+          `<span class="tt-label">${d.label}</span>` +
+          ` — <span class="tt-dim">${panel.title}:</span> <span class="tt-value">${fmt(d.value)}</span>`
+        );
+      })
+      .on("mouseleave", () => tooltipReg.hide());
 
     g.selectAll(".val-label")
-      .data(panel.values)
+      .data(regData)
       .join("text")
       .attr("class", "val-label")
-      .attr("x", (_, i) => x(labels[i])! + x.bandwidth() / 2)
-      .attr("y", (d) => y(d) + (d >= 0 ? -4 : 14))
+      .attr("x", (d) => x(d.label)! + x.bandwidth() / 2)
+      .attr("y", (d) => y(d.value) + (d.value >= 0 ? -4 : 14))
       .attr("text-anchor", "middle")
       .attr("font-size", 9)
       .attr("fill", COLORS.axisText)
-      .text((d) => (panel.signed ? (d >= 0 ? "+" : "") : "") + d.toFixed(3));
+      .text((d) => (panel.signed ? (d.value >= 0 ? "+" : "") : "") + d.value.toFixed(3));
 
     g.append("g")
       .attr("transform", `translate(0,${ch})`)

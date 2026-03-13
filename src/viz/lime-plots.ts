@@ -8,6 +8,7 @@
 import * as d3 from "d3";
 import { COLORS } from "./colors.ts";
 import type { LimeExplanation } from "../engine/types.ts";
+import { createChartTooltip, fmt } from "./chart-tooltip.ts";
 
 const MARGIN = { top: 20, right: 40, bottom: 40, left: 140 };
 
@@ -70,6 +71,9 @@ export function renderLimeBar(
     .attr("stroke", COLORS.gridLine)
     .attr("stroke-width", 1);
 
+  // Tooltip
+  const tooltip = createChartTooltip(container);
+
   // Bars
   g.selectAll("rect")
     .data(indexed)
@@ -79,7 +83,16 @@ export function renderLimeBar(
     .attr("width", (d) => Math.abs(xScale(d.weight) - xScale(0)))
     .attr("height", yScale.bandwidth())
     .attr("fill", (d) => (d.weight >= 0 ? COLORS.shapPositive : COLORS.shapNegative))
-    .attr("rx", 2);
+    .attr("rx", 2)
+    .style("cursor", "pointer")
+    .on("mousemove", (event: MouseEvent, d) => {
+      tooltip.show(
+        event.offsetX,
+        event.offsetY,
+        `<span class="tt-label">${d.name}</span>: weight <span class="tt-value">${fmt(d.weight)}</span>`
+      );
+    })
+    .on("mouseleave", () => tooltip.hide());
 
   // Weight labels
   g.selectAll(".weight-label")

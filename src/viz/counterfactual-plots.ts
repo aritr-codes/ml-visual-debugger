@@ -8,6 +8,7 @@
 import * as d3 from "d3";
 import type { Counterfactual } from "../engine/types.ts";
 import { COLORS } from "./colors.ts";
+import { createChartTooltip, fmt } from "./chart-tooltip.ts";
 
 const MARGIN = { top: 20, right: 30, bottom: 40, left: 130 };
 
@@ -65,26 +66,50 @@ export function renderCounterfactualComparison(
   const colorOriginal = "#636EFA";
   const colorCF = "#EF553B";
 
+  // Tooltip
+  const tooltip = createChartTooltip(container);
+
   for (const change of changes) {
     const gy = y0(change.feature) ?? 0;
+    const orig = change.from;
+    const cf = change.to;
+    const feature = change.feature;
 
     // Original bar
     g.append("rect")
-      .attr("x", xScale(Math.min(0, change.from)))
+      .attr("x", xScale(Math.min(0, orig)))
       .attr("y", gy + (y1("original") ?? 0))
-      .attr("width", Math.abs(xScale(change.from) - xScale(0)))
+      .attr("width", Math.abs(xScale(orig) - xScale(0)))
       .attr("height", y1.bandwidth())
       .attr("fill", colorOriginal)
-      .attr("rx", 2);
+      .attr("rx", 2)
+      .style("cursor", "pointer")
+      .on("mousemove", (event: MouseEvent) => {
+        tooltip.show(
+          event.offsetX,
+          event.offsetY,
+          `<span class="tt-label">${feature}</span> — Original: <span class="tt-value">${fmt(orig)}</span>, CF: <span class="tt-dim">${fmt(cf)}</span>`
+        );
+      })
+      .on("mouseleave", () => tooltip.hide());
 
     // Counterfactual bar
     g.append("rect")
-      .attr("x", xScale(Math.min(0, change.to)))
+      .attr("x", xScale(Math.min(0, cf)))
       .attr("y", gy + (y1("counterfactual") ?? 0))
-      .attr("width", Math.abs(xScale(change.to) - xScale(0)))
+      .attr("width", Math.abs(xScale(cf) - xScale(0)))
       .attr("height", y1.bandwidth())
       .attr("fill", colorCF)
-      .attr("rx", 2);
+      .attr("rx", 2)
+      .style("cursor", "pointer")
+      .on("mousemove", (event: MouseEvent) => {
+        tooltip.show(
+          event.offsetX,
+          event.offsetY,
+          `<span class="tt-label">${feature}</span> — Original: <span class="tt-value">${fmt(orig)}</span>, CF: <span class="tt-dim">${fmt(cf)}</span>`
+        );
+      })
+      .on("mouseleave", () => tooltip.hide());
   }
 
   // Y axis
@@ -171,10 +196,16 @@ export function renderCounterfactualChanges(
     .attr("y2", h)
     .attr("stroke", COLORS.gridLine);
 
+  // Tooltip
+  const tooltip = createChartTooltip(container);
+
   // Bars
   for (let i = 0; i < sorted.length; i++) {
     const change = changeVals[i];
     const feature = sorted[i].feature;
+    const orig = sorted[i].from;
+    const cfVal = sorted[i].to;
+    const delta = change;
 
     g.append("rect")
       .attr("x", change >= 0 ? xScale(0) : xScale(change))
@@ -182,7 +213,16 @@ export function renderCounterfactualChanges(
       .attr("width", Math.abs(xScale(change) - xScale(0)))
       .attr("height", yScale.bandwidth())
       .attr("fill", change >= 0 ? "#00CC96" : "#EF553B")
-      .attr("rx", 2);
+      .attr("rx", 2)
+      .style("cursor", "pointer")
+      .on("mousemove", (event: MouseEvent) => {
+        tooltip.show(
+          event.offsetX,
+          event.offsetY,
+          `<span class="tt-label">${feature}</span>: <span class="tt-dim">${fmt(orig)}</span> → <span class="tt-value">${fmt(cfVal)}</span> (Δ = <span class="tt-dim">${delta >= 0 ? "+" : ""}${fmt(delta)}</span>)`
+        );
+      })
+      .on("mouseleave", () => tooltip.hide());
 
     // Label
     g.append("text")

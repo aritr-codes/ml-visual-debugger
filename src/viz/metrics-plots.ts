@@ -5,6 +5,7 @@
 
 import * as d3 from "d3";
 import { COLORS } from "./colors.ts";
+import { createChartTooltip, fmt } from "./chart-tooltip.ts";
 
 // ── Confusion Matrix ────────────────────────────────────────────────────────
 
@@ -52,6 +53,8 @@ export function renderConfusionMatrix(
     .domain([0, maxVal]);
 
   // Cells
+  const cmTooltip = createChartTooltip(container);
+
   for (let r = 0; r < n; r++) {
     for (let c = 0; c < n; c++) {
       g.append("rect")
@@ -60,7 +63,17 @@ export function renderConfusionMatrix(
         .attr("width", cellW - 1)
         .attr("height", cellH - 1)
         .attr("fill", colorScale(cm[r][c]))
-        .attr("rx", 3);
+        .attr("rx", 3)
+        .attr("cursor", "crosshair")
+        .on("mouseenter", (event: MouseEvent) => {
+          cmTooltip.show(event.offsetX, event.offsetY,
+            `<div><span class="tt-label">True:</span> <span class="tt-value">${labels[r]}</span>, ` +
+            `<span class="tt-label">Pred:</span> <span class="tt-value">${labels[c]}</span></div>` +
+            `<div><span class="tt-dim">Count:</span> <span class="tt-value">${cm[r][c]}</span></div>`
+          );
+        })
+        .on("mousemove", (event: MouseEvent) => cmTooltip.show(event.offsetX, event.offsetY))
+        .on("mouseleave", () => cmTooltip.hide());
 
       g.append("text")
         .attr("x", c * cellW + cellW / 2)
@@ -70,6 +83,7 @@ export function renderConfusionMatrix(
         .attr("font-size", 14)
         .attr("font-weight", 600)
         .attr("fill", cm[r][c] > maxVal * 0.5 ? COLORS.testLoss : COLORS.axisText)
+        .attr("pointer-events", "none")
         .text(cm[r][c]);
     }
   }
@@ -180,6 +194,8 @@ export function renderROCCurve(
 
   const lineColors = ["#636EFA", "#EF553B", "#00CC96", "#AB63FA", "#FFA15A"];
 
+  const rocTooltip = createChartTooltip(container);
+
   if (classes.length === 2) {
     // Binary ROC
     const scores = proba2D.map((p) => p[1] ?? p[0]);
@@ -198,6 +214,25 @@ export function renderROCCurve(
       .attr("fill", "none")
       .attr("stroke", lineColors[0])
       .attr("stroke-width", 2);
+
+    // Overlay circles for ROC points
+    g.selectAll(null)
+      .data(points)
+      .enter()
+      .append("circle")
+      .attr("cx", (d) => x(d[0]))
+      .attr("cy", (d) => y(d[1]))
+      .attr("r", 5)
+      .attr("fill", "transparent")
+      .attr("cursor", "crosshair")
+      .on("mouseenter", (event: MouseEvent, d: [number, number]) => {
+        rocTooltip.show(event.offsetX, event.offsetY,
+          `<div><span class="tt-label">FPR:</span> <span class="tt-value">${fmt(d[0])}</span>, ` +
+          `<span class="tt-label">TPR:</span> <span class="tt-value">${fmt(d[1])}</span></div>`
+        );
+      })
+      .on("mousemove", (event: MouseEvent) => rocTooltip.show(event.offsetX, event.offsetY))
+      .on("mouseleave", () => rocTooltip.hide());
 
     // Legend
     g.append("text")
@@ -227,6 +262,25 @@ export function renderROCCurve(
         .attr("fill", "none")
         .attr("stroke", color)
         .attr("stroke-width", 2);
+
+      // Overlay circles for ROC points
+      g.selectAll(null)
+        .data(points)
+        .enter()
+        .append("circle")
+        .attr("cx", (d) => x(d[0]))
+        .attr("cy", (d) => y(d[1]))
+        .attr("r", 5)
+        .attr("fill", "transparent")
+        .attr("cursor", "crosshair")
+        .on("mouseenter", (event: MouseEvent, d: [number, number]) => {
+          rocTooltip.show(event.offsetX, event.offsetY,
+            `<div><span class="tt-label">FPR:</span> <span class="tt-value">${fmt(d[0])}</span>, ` +
+            `<span class="tt-label">TPR:</span> <span class="tt-value">${fmt(d[1])}</span></div>`
+          );
+        })
+        .on("mousemove", (event: MouseEvent) => rocTooltip.show(event.offsetX, event.offsetY))
+        .on("mouseleave", () => rocTooltip.hide());
 
       const label =
         classNames && ci < classNames.length
@@ -364,6 +418,8 @@ export function renderActualVsPredicted(
   const y = d3.scaleLinear().domain([minVal, maxVal]).nice().range([h, 0]);
 
   // Points
+  const avpTooltip = createChartTooltip(container);
+
   g.selectAll("circle")
     .data(yActual.map((a, i) => ({ actual: a, pred: yPred[i] })))
     .join("circle")
@@ -371,7 +427,17 @@ export function renderActualVsPredicted(
     .attr("cy", (d) => y(d.pred))
     .attr("r", 4)
     .attr("fill", COLORS.classColors[1])
-    .attr("opacity", 0.5);
+    .attr("opacity", 0.5)
+    .attr("cursor", "crosshair")
+    .on("mouseenter", (event: MouseEvent, d: { actual: number; pred: number }) => {
+      avpTooltip.show(event.offsetX, event.offsetY,
+        `<div><span class="tt-label">Actual:</span> <span class="tt-value">${fmt(d.actual)}</span></div>` +
+        `<div><span class="tt-label">Predicted:</span> <span class="tt-value">${fmt(d.pred)}</span></div>` +
+        `<div><span class="tt-dim">Error:</span> <span class="tt-value">${fmt(Math.abs(d.actual - d.pred))}</span></div>`
+      );
+    })
+    .on("mousemove", (event: MouseEvent) => avpTooltip.show(event.offsetX, event.offsetY))
+    .on("mouseleave", () => avpTooltip.hide());
 
   // Perfect line
   g.append("line")
@@ -457,6 +523,8 @@ export function renderResiduals(
     .range([h, 0]);
 
   // Points
+  const residTooltip = createChartTooltip(container);
+
   g.selectAll("circle")
     .data(yPred.map((p, i) => ({ pred: p, res: residuals[i] })))
     .join("circle")
@@ -464,7 +532,16 @@ export function renderResiduals(
     .attr("cy", (d) => yScale(d.res))
     .attr("r", 4)
     .attr("fill", COLORS.classColors[0])
-    .attr("opacity", 0.5);
+    .attr("opacity", 0.5)
+    .attr("cursor", "crosshair")
+    .on("mouseenter", (event: MouseEvent, d: { pred: number; res: number }) => {
+      residTooltip.show(event.offsetX, event.offsetY,
+        `<div><span class="tt-label">Predicted:</span> <span class="tt-value">${fmt(d.pred)}</span></div>` +
+        `<div><span class="tt-label">Residual:</span> <span class="tt-value">${fmt(d.res)}</span></div>`
+      );
+    })
+    .on("mousemove", (event: MouseEvent) => residTooltip.show(event.offsetX, event.offsetY))
+    .on("mouseleave", () => residTooltip.hide());
 
   // Zero line
   g.append("line")
@@ -553,6 +630,8 @@ export function renderResidualDistribution(
 
   const y = d3.scaleLinear().domain([0, maxCount]).nice().range([h, 0]);
 
+  const histTooltip = createChartTooltip(container);
+
   g.selectAll("rect")
     .data(bins)
     .join("rect")
@@ -561,7 +640,16 @@ export function renderResidualDistribution(
     .attr("width", (d) => Math.max(0, x(d.x1 ?? 0) - x(d.x0 ?? 0) - 1))
     .attr("height", (d) => h - y(d.length))
     .attr("fill", COLORS.classColors[1])
-    .attr("opacity", 0.7);
+    .attr("opacity", 0.7)
+    .attr("cursor", "crosshair")
+    .on("mouseenter", (event: MouseEvent, d: d3.Bin<number, number>) => {
+      histTooltip.show(event.offsetX, event.offsetY,
+        `<div><span class="tt-label">Range:</span> <span class="tt-value">[${fmt(d.x0 ?? 0)}, ${fmt(d.x1 ?? 0)})</span></div>` +
+        `<div><span class="tt-dim">Count:</span> <span class="tt-value">${d.length}</span></div>`
+      );
+    })
+    .on("mousemove", (event: MouseEvent) => histTooltip.show(event.offsetX, event.offsetY))
+    .on("mouseleave", () => histTooltip.hide());
 
   g.append("g").attr("transform", `translate(0,${h})`).call(d3.axisBottom(x).ticks(6));
   g.append("g").call(d3.axisLeft(y).ticks(5));

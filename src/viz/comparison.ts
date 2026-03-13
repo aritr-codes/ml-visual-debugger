@@ -5,6 +5,7 @@
 import * as d3 from "d3";
 import { COLORS } from "./colors.ts";
 import type { RunHistoryEntry, TrainingSnapshot } from "../engine/types.ts";
+import { createChartTooltip, fmt } from "./chart-tooltip.ts";
 
 const RUN_COLORS = [...COLORS.classColors, "#67e8f9", "#f9a8d4", "#86efac", "#fde68a"];
 
@@ -83,6 +84,8 @@ export function renderRadarChart(
       .text(key);
   });
 
+  const tooltip = createChartTooltip(container);
+
   // Run polygons
   runs.forEach((run, ri) => {
     const color = RUN_COLORS[ri % RUN_COLORS.length];
@@ -105,11 +108,21 @@ export function renderRadarChart(
       const val = normalize(run.metrics[key] ?? 0, i);
       const r = val * radius;
       const angle = angleSlice * i - Math.PI / 2;
+      const rawVal = run.metrics[key] ?? 0;
       g.append("circle")
         .attr("cx", r * Math.cos(angle))
         .attr("cy", r * Math.sin(angle))
-        .attr("r", 3)
-        .attr("fill", color);
+        .attr("r", 4)
+        .attr("fill", color)
+        .style("cursor", "pointer")
+        .on("mousemove", (event: MouseEvent) => {
+          tooltip.show(
+            event.offsetX,
+            event.offsetY,
+            `<span class="tt-dim">${key}:</span> <span class="tt-value">${fmt(rawVal)}</span>`
+          );
+        })
+        .on("mouseleave", () => tooltip.hide());
     });
   });
 
@@ -219,6 +232,8 @@ export function renderLossOverlay(
     .y((s) => y(s.metrics[metricKey] ?? 0))
     .curve(d3.curveMonotoneX);
 
+  const lossTooltip = createChartTooltip(container);
+
   allSnapshots.forEach((snapshots, ri) => {
     const filtered = snapshots.filter(
       (s) => s.metrics[metricKey] !== undefined
@@ -231,6 +246,33 @@ export function renderLossOverlay(
       .attr("stroke", color)
       .attr("stroke-width", 1.5)
       .attr("d", lineGen);
+
+    // Overlay circles for hover tooltips
+    g.selectAll(`.dot-run-${ri}`)
+      .data(filtered)
+      .join("circle")
+      .attr("class", `dot-run-${ri}`)
+      .attr("cx", (s) => x(s.iteration))
+      .attr("cy", (s) => y(s.metrics[metricKey] ?? 0))
+      .attr("r", 3)
+      .attr("fill", color)
+      .attr("opacity", 0)
+      .style("cursor", "pointer")
+      .on("mousemove", (event: MouseEvent, s) => {
+        lossTooltip.show(
+          event.offsetX,
+          event.offsetY,
+          `<span class="tt-dim">Iter ${s.iteration} — ${metricKey}:</span> ` +
+          `<span class="tt-value">${fmt(s.metrics[metricKey] ?? 0)}</span>`
+        );
+      })
+      .on("mouseover", function () {
+        d3.select(this).attr("opacity", 1);
+      })
+      .on("mouseout", function () {
+        d3.select(this).attr("opacity", 0);
+        lossTooltip.hide();
+      });
   });
 
   // Axes

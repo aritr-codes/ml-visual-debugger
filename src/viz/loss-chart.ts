@@ -1,6 +1,7 @@
 import * as d3 from "d3";
 import { COLORS } from "./colors.ts";
 import type { TrainingSnapshot } from "../engine/types.ts";
+import { createChartTooltip, fmt } from "./chart-tooltip.ts";
 
 const MARGIN = { top: 30, right: 20, bottom: 40, left: 60 };
 
@@ -128,6 +129,32 @@ export function renderLossChart(
       .style("font-size", "10px")
       .text(metric);
   });
+
+  // Tooltip overlay circles
+  const tooltip = createChartTooltip(container);
+
+  for (const metric of metricArray) {
+    g.selectAll(null)
+      .data(snapshots.map((s, i) => ({ val: s.metrics[metric] ?? 0, idx: i })))
+      .enter()
+      .append("circle")
+      .attr("cx", (d) => x(iterations[d.idx]))
+      .attr("cy", (d) => y(d.val))
+      .attr("r", 6)
+      .attr("fill", "transparent")
+      .attr("cursor", "crosshair")
+      .on("mouseenter", (event: MouseEvent, d: { val: number; idx: number }) => {
+        const iter = iterations[d.idx];
+        const lines = metricArray.map(
+          (m) => `<div><span class="tt-label">${m}:</span> <span class="tt-value">${fmt(snapshots[d.idx].metrics[m] ?? 0)}</span></div>`
+        );
+        tooltip.show(event.offsetX, event.offsetY,
+          `<div class="tt-label">Epoch ${iter}</div>${lines.join("")}`
+        );
+      })
+      .on("mousemove", (event: MouseEvent) => tooltip.show(event.offsetX, event.offsetY))
+      .on("mouseleave", () => tooltip.hide());
+  }
 }
 
 /**
@@ -213,5 +240,30 @@ export function renderCoefficientChart(
     const item = legend.append("g").attr("transform", `translate(0, ${j * 16})`);
     item.append("rect").attr("width", 10).attr("height", 10).attr("fill", colors[j % colors.length]);
     item.append("text").attr("x", 14).attr("y", 9).style("font-size", "9px").text(name.length > 12 ? name.slice(0, 12) + "…" : name);
+  }
+
+  // Tooltip overlay circles
+  const coefTooltip = createChartTooltip(container);
+
+  for (let j = 0; j < nFeatures; j++) {
+    const featureName = featureNames[j] ?? `Coef ${j}`;
+    g.selectAll(null)
+      .data(snapshots.map((_s, i) => ({ val: coefSeries[j][i], idx: i })))
+      .enter()
+      .append("circle")
+      .attr("cx", (d) => x(iterations[d.idx]))
+      .attr("cy", (d) => y(d.val))
+      .attr("r", 6)
+      .attr("fill", "transparent")
+      .attr("cursor", "crosshair")
+      .on("mouseenter", (event: MouseEvent, d: { val: number; idx: number }) => {
+        const iter = iterations[d.idx];
+        coefTooltip.show(event.offsetX, event.offsetY,
+          `<div class="tt-label">Epoch ${iter}</div>` +
+          `<div><span class="tt-label">${featureName}:</span> <span class="tt-value">${fmt(d.val)}</span></div>`
+        );
+      })
+      .on("mousemove", (event: MouseEvent) => coefTooltip.show(event.offsetX, event.offsetY))
+      .on("mouseleave", () => coefTooltip.hide());
   }
 }
