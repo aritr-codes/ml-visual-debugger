@@ -11,22 +11,42 @@ export type TabId =
   | "bias"
   | "history";
 
+export interface Toast {
+  id: string;
+  type: "success" | "error" | "info" | "warning";
+  message: string;
+  duration?: number;
+}
+
 interface UIState {
   activeTab: TabId;
   tutorialMode: boolean;
   sidebarOpen: boolean;
+  toasts: Toast[];
 
   setActiveTab: (tab: TabId) => void;
   setTutorialMode: (on: boolean) => void;
   toggleSidebar: () => void;
+  addToast: (toast: Omit<Toast, "id">) => void;
+  removeToast: (id: string) => void;
 }
 
 export const useUIStore = create<UIState>((set) => ({
   activeTab: "data",
   tutorialMode: false,
   sidebarOpen: true,
+  toasts: [],
 
   setActiveTab: (tab) => set({ activeTab: tab }),
   setTutorialMode: (on) => set({ tutorialMode: on }),
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
+  addToast: (toast) =>
+    set((s) => ({
+      toasts: [
+        ...s.toasts.slice(-2), // keep max 3
+        { ...toast, id: `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}` },
+      ],
+    })),
+  removeToast: (id) =>
+    set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
 }));
