@@ -7,8 +7,10 @@ import { Select } from "../ui/Select.tsx";
 import { Button } from "../ui/Button.tsx";
 import { Skeleton } from "../ui/Skeleton.tsx";
 import { Badge } from "../ui/Badge.tsx";
-import { Upload } from "lucide-react";
+import { Upload, Trash2 } from "lucide-react";
 import { SAMPLE_DATASETS } from "../../engine/data/sample-datasets.ts";
+import { clearSession } from "../../engine/persistence.ts";
+import { useTrainingStore } from "../../store/training-store.ts";
 
 export function DataUpload() {
   const { rawDataset, fileName, targetColumn, taskType } = useDatasetStore();
@@ -18,6 +20,9 @@ export function DataUpload() {
     setTaskType,
   } = useDatasetStore();
   const addToast = useUIStore((s) => s.addToast);
+  const resetDataset = useDatasetStore((s) => s.reset);
+  const resetTraining = useTrainingStore((s) => s.reset);
+  const clearHistory = useTrainingStore((s) => s.clearHistory);
 
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -61,6 +66,14 @@ export function DataUpload() {
     },
     [handleFile]
   );
+
+  const handleClearSaved = useCallback(async () => {
+    await clearSession();
+    resetDataset();
+    resetTraining();
+    clearHistory();
+    addToast({ type: "info", message: "Saved data cleared" });
+  }, [resetDataset, resetTraining, clearHistory, addToast]);
 
   const handleLoadSample = useCallback((dataset: typeof SAMPLE_DATASETS[0]) => {
     const raw = dataset.load();
@@ -260,6 +273,15 @@ export function DataUpload() {
             </div>
           </details>
         </Card>
+      )}
+
+      {/* Clear saved data */}
+      {rawDataset && (
+        <div className="flex justify-end">
+          <Button variant="secondary" size="sm" icon={Trash2} onClick={handleClearSaved}>
+            Clear Saved Data
+          </Button>
+        </div>
       )}
     </div>
   );
