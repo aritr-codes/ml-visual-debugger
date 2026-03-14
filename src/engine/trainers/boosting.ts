@@ -36,7 +36,8 @@ export class GradientBoostingClassifier implements Trainer {
     yTrain: number[],
     hyperparams: Record<string, number>,
     snapshotInterval: number,
-    onProgress?: ProgressCallback
+    onProgress?: ProgressCallback,
+    shouldStop?: () => boolean
   ): TrainingResult {
     const nStages = hyperparams.n_iterations ?? 30;
     const lr = hyperparams.learning_rate ?? 0.1;
@@ -59,6 +60,7 @@ export class GradientBoostingClassifier implements Trainer {
       const trees: { tree: TreeNode; lr: number }[] = [];
 
       for (let stage = 1; stage <= nStages; stage++) {
+        if (shouldStop?.()) break;
         // Compute negative gradient (residuals): y - p
         const residuals = new Array(n);
         for (let i = 0; i < n; i++) {
@@ -154,6 +156,7 @@ export class GradientBoostingClassifier implements Trainer {
       const treeSets: { tree: TreeNode; lr: number; classIdx: number }[][] = [];
 
       for (let stage = 1; stage <= nStages; stage++) {
+        if (shouldStop?.()) break;
         const stageTrees: { tree: TreeNode; lr: number; classIdx: number }[] = [];
 
         // Softmax probabilities
@@ -283,7 +286,8 @@ export class GradientBoostingRegressor implements Trainer {
     yTrain: number[],
     hyperparams: Record<string, number>,
     snapshotInterval: number,
-    onProgress?: ProgressCallback
+    onProgress?: ProgressCallback,
+    shouldStop?: () => boolean
   ): TrainingResult {
     const nStages = hyperparams.n_iterations ?? 30;
     const lr = hyperparams.learning_rate ?? 0.1;
@@ -299,6 +303,7 @@ export class GradientBoostingRegressor implements Trainer {
     const startTime = performance.now();
 
     for (let stage = 1; stage <= nStages; stage++) {
+      if (shouldStop?.()) break;
       // Compute residuals: y - F(x)
       const residuals = new Array(n);
       for (let i = 0; i < n; i++) {

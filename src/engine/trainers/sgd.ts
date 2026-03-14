@@ -30,7 +30,8 @@ export class LinearRegressionSGD implements Trainer {
     yTrain: number[],
     hyperparams: Record<string, number>,
     snapshotInterval: number,
-    onProgress?: ProgressCallback
+    onProgress?: ProgressCallback,
+    shouldStop?: () => boolean
   ): TrainingResult {
     const lr = hyperparams.learning_rate ?? 0.01;
     const nIter = hyperparams.n_iterations ?? 100;
@@ -46,6 +47,7 @@ export class LinearRegressionSGD implements Trainer {
     const startTime = performance.now();
 
     for (let iter = 1; iter <= nIter; iter++) {
+      if (shouldStop?.()) break;
       // SGD: compute gradients over full batch
       let gradIntercept = 0;
       const gradCoef = new Float64Array(nFeatures);
@@ -132,7 +134,8 @@ export class LogisticRegressionSGD implements Trainer {
     yTrain: number[],
     hyperparams: Record<string, number>,
     snapshotInterval: number,
-    onProgress?: ProgressCallback
+    onProgress?: ProgressCallback,
+    shouldStop?: () => boolean
   ): TrainingResult {
     const lr = hyperparams.learning_rate ?? 0.01;
     const nIter = hyperparams.n_iterations ?? 100;
@@ -154,6 +157,7 @@ export class LogisticRegressionSGD implements Trainer {
     const startTime = performance.now();
 
     for (let iter = 1; iter <= nIter; iter++) {
+      if (shouldStop?.()) break;
       if (isBinary) {
         // Binary logistic regression SGD
         const gradCoef = new Array(nFeatures).fill(0);

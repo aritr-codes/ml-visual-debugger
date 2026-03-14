@@ -32,7 +32,8 @@ export class LinearSVM implements Trainer {
     yTrain: number[],
     hyperparams: Record<string, number>,
     snapshotInterval: number,
-    onProgress?: ProgressCallback
+    onProgress?: ProgressCallback,
+    shouldStop?: () => boolean
   ): TrainingResult {
     const lr = hyperparams.learning_rate ?? 0.01;
     const nIter = hyperparams.n_iterations ?? 100;
@@ -52,6 +53,7 @@ export class LinearSVM implements Trainer {
     const startTime = performance.now();
 
     for (let iter = 1; iter <= nIter; iter++) {
+      if (shouldStop?.()) break;
       // SGD over full batch
       const gradW = new Array(nFeatures).fill(0);
       let gradB = 0;

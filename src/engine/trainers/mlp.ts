@@ -355,7 +355,8 @@ export class MLPClassifier implements Trainer {
     yTrain: number[],
     hyperparams: Record<string, number>,
     snapshotInterval: number,
-    onProgress?: ProgressCallback
+    onProgress?: ProgressCallback,
+    shouldStop?: () => boolean
   ): TrainingResult {
     const nEpochs = hyperparams.n_iterations ?? 100;
     const lr = hyperparams.learning_rate ?? 0.03;
@@ -381,6 +382,7 @@ export class MLPClassifier implements Trainer {
     const startTime = performance.now();
 
     for (let epoch = 1; epoch <= nEpochs; epoch++) {
+      if (shouldStop?.()) break;
       trainEpoch(net, XTrain, yBinary, lr, true, rng);
 
       const shouldSnapshot = epoch % snapshotInterval === 0 || epoch === 1 || epoch === nEpochs;
@@ -466,7 +468,8 @@ export class MLPRegressor implements Trainer {
     yTrain: number[],
     hyperparams: Record<string, number>,
     snapshotInterval: number,
-    onProgress?: ProgressCallback
+    onProgress?: ProgressCallback,
+    shouldStop?: () => boolean
   ): TrainingResult {
     const nEpochs = hyperparams.n_iterations ?? 100;
     const lr = hyperparams.learning_rate ?? 0.01;
@@ -488,6 +491,7 @@ export class MLPRegressor implements Trainer {
     const startTime = performance.now();
 
     for (let epoch = 1; epoch <= nEpochs; epoch++) {
+      if (shouldStop?.()) break;
       trainEpoch(net, XTrain, yTrain, lr, false, rng);
 
       const shouldSnapshot = epoch % snapshotInterval === 0 || epoch === 1 || epoch === nEpochs;

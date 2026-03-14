@@ -29,7 +29,8 @@ export interface Trainer {
     yTrain: number[],
     hyperparams: Record<string, number>,
     snapshotInterval: number,
-    onProgress?: ProgressCallback
+    onProgress?: ProgressCallback,
+    shouldStop?: () => boolean
   ): TrainingResult;
 }
 
