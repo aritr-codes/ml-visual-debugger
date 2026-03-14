@@ -13,7 +13,8 @@ export function renderLossChart(
   container: HTMLElement,
   snapshots: TrainingSnapshot[],
   width = 500,
-  height = 300
+  height = 300,
+  earlyStopEpoch?: number
 ): void {
   if (snapshots.length === 0) return;
 
@@ -154,6 +155,26 @@ export function renderLossChart(
       })
       .on("mousemove", (event: MouseEvent) => tooltip.show(event.offsetX, event.offsetY))
       .on("mouseleave", () => tooltip.hide());
+  }
+
+  // Early stop marker
+  if (earlyStopEpoch !== undefined) {
+    const stopX = x(earlyStopEpoch);
+    g.append("line")
+      .attr("x1", stopX)
+      .attr("y1", 0)
+      .attr("x2", stopX)
+      .attr("y2", h)
+      .attr("stroke", "#ef4444")
+      .attr("stroke-dasharray", "6,3")
+      .attr("stroke-width", 1.5);
+
+    g.append("text")
+      .attr("x", stopX + 4)
+      .attr("y", 12)
+      .attr("font-size", 9)
+      .attr("fill", "#ef4444")
+      .text(`Early stop (epoch ${earlyStopEpoch})`);
   }
 }
 

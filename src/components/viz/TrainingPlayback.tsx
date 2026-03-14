@@ -141,7 +141,7 @@ export function TrainingPlayback() {
 
         <Card>
           <h3 className="text-xs font-semibold text-text-dim uppercase tracking-widest mb-3">Training Metrics</h3>
-          <LossPanel snapshots={snapshots.slice(0, snapshotIdx + 1)} />
+          <LossPanel snapshots={snapshots.slice(0, snapshotIdx + 1)} earlyStopEpoch={currentResult?.earlyStopEpoch} />
         </Card>
 
         {hasCoef && (
@@ -189,8 +189,8 @@ function ModelBoundaryPanel({ snapshot, XTrain, yTrain, featureNames }: {
   return <div ref={ref} />;
 }
 
-function LossPanel({ snapshots }: { snapshots: { iteration: number; metrics: Record<string, number> }[] }) {
-  const ref = useD3<HTMLDivElement>((el) => renderLossChart(el, snapshots as any), [snapshots]);
+function LossPanel({ snapshots, earlyStopEpoch }: { snapshots: { iteration: number; metrics: Record<string, number> }[]; earlyStopEpoch?: number }) {
+  const ref = useD3<HTMLDivElement>((el) => renderLossChart(el, snapshots as any, undefined, undefined, earlyStopEpoch), [snapshots, earlyStopEpoch]);
   return <div ref={ref} />;
 }
 

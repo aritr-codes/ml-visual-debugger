@@ -4,9 +4,10 @@ import type { TrainingSnapshot } from "../../engine/types.ts";
 
 interface Props {
   snapshots: TrainingSnapshot[];
+  earlyStopEpoch?: number;
 }
 
-export function LiveTrainingChart({ snapshots }: Props) {
+export function LiveTrainingChart({ snapshots, earlyStopEpoch }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const lastRenderedCount = useRef(0);
 
@@ -16,7 +17,7 @@ export function LiveTrainingChart({ snapshots }: Props) {
 
     if (shouldRender && containerRef.current && snapshots.length > 0) {
       lastRenderedCount.current = snapshots.length;
-      renderLossChart(containerRef.current, snapshots, 500, 200);
+      renderLossChart(containerRef.current, snapshots, 500, 200, earlyStopEpoch);
     }
   }, [snapshots]);
 
