@@ -1,7 +1,8 @@
-import { useRef, useEffect, useMemo } from "react";
+import { useRef, useEffect, useMemo, useCallback } from "react";
 import { useTrainingStore } from "../../store/training-store.ts";
 import { useDatasetStore } from "../../store/dataset-store.ts";
 import { useUIStore } from "../../store/ui-store.ts";
+import type { InstanceSource } from "../../store/ui-store.ts";
 import {
   renderConfusionMatrix,
   renderROCCurve,
@@ -11,6 +12,10 @@ import {
   computeClassificationMetrics,
   computeRegressionMetrics,
 } from "../../viz/metrics-plots.ts";
+import type { ChartInteractionOptions } from "../../viz/metrics-plots.ts";
+import { CVSummary } from "./CVSummary.tsx";
+import { InlineExplanation } from "./InlineExplanation.tsx";
+import { InstanceBrowser } from "./InstanceBrowser.tsx";
 import { Card } from "../ui/Card.tsx";
 import { Badge } from "../ui/Badge.tsx";
 import { EmptyState } from "../ui/EmptyState.tsx";
@@ -18,8 +23,11 @@ import { Trophy } from "lucide-react";
 
 export function ModelResults() {
   const result = useTrainingStore((s) => s.currentResult);
+  const lastCVResult = useTrainingStore((s) => s.lastCVResult);
   const prepared = useDatasetStore((s) => s.preparedData);
   const tutorialMode = useUIStore((s) => s.tutorialMode);
+  const selectedInstance = useUIStore((s) => s.selectedInstance);
+  const setSelectedInstance = useUIStore((s) => s.setSelectedInstance);
 
   const plot1Ref = useRef<HTMLDivElement>(null);
   const plot2Ref = useRef<HTMLDivElement>(null);
@@ -45,12 +53,29 @@ export function ModelResults() {
     };
   }, [predictions, prepared]);
 
+  const handlePointClick = useCallback(
+    (index: number, source: InstanceSource) => {
+      const isAlreadySelected = selectedInstance?.index === index;
+      setSelectedInstance(isAlreadySelected ? null : { index, source });
+    },
+    [selectedInstance, setSelectedInstance]
+  );
+
   useEffect(() => {
     if (!predictions || !prepared || !result) return;
 
+    const interaction: ChartInteractionOptions = {
+      onPointClick: (index) => handlePointClick(index, "scatter"),
+      selectedIndex: selectedInstance?.index ?? null,
+    };
+
     if (prepared.taskType === "classification") {
       if (plot1Ref.current) {
-        renderConfusionMatrix(plot1Ref.current, prepared.yTest, predictions.yPred, undefined, undefined, undefined, tutorialMode);
+        const cmInteraction: ChartInteractionOptions = {
+          onPointClick: (index) => handlePointClick(index, "confusion"),
+          selectedIndex: selectedInstance?.index ?? null,
+        };
+        renderConfusionMatrix(plot1Ref.current, prepared.yTest, predictions.yPred, undefined, undefined, undefined, tutorialMode, cmInteraction);
       }
       if (plot2Ref.current && result.finalModel.predictProba) {
         const proba = result.finalModel.predictProba(prepared.XTest);
@@ -60,11 +85,17 @@ export function ModelResults() {
           '<div class="text-text-dim text-center py-8 text-sm">ROC curve requires probability predictions (predictProba).</div>';
       }
     } else {
-      if (plot1Ref.current) renderActualVsPredicted(plot1Ref.current, prepared.yTest, predictions.yPred);
-      if (plot2Ref.current) renderResiduals(plot2Ref.current, prepared.yTest, predictions.yPred);
+      if (plot1Ref.current) renderActualVsPredicted(plot1Ref.current, prepared.yTest, predictions.yPred, undefined, undefined, interaction);
+      if (plot2Ref.current) {
+        const residInteraction: ChartInteractionOptions = {
+          onPointClick: (index) => handlePointClick(index, "residual"),
+          selectedIndex: selectedInstance?.index ?? null,
+        };
+        renderResiduals(plot2Ref.current, prepared.yTest, predictions.yPred, undefined, undefined, residInteraction);
+      }
       if (plot3Ref.current) renderResidualDistribution(plot3Ref.current, prepared.yTest, predictions.yPred);
     }
-  }, [predictions, prepared, result, tutorialMode]);
+  }, [predictions, prepared, result, tutorialMode, selectedInstance, handlePointClick]);
 
   if (!result || !prepared) {
     return <EmptyState icon={Trophy} message="Train a model first to see results." />;
@@ -72,6 +103,11 @@ export function ModelResults() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-4">
+      {/* CV Summary */}
+      {lastCVResult && (
+        <CVSummary cvResult={lastCVResult} taskType={prepared.taskType} />
+      )}
+
       {/* Metrics summary */}
       <Card glow>
         <div className="flex items-center gap-3 mb-4">
@@ -84,6 +120,11 @@ export function ModelResults() {
           <span className="text-xs text-text-dim font-mono">
             {result.trainingTime.toFixed(0)}ms
           </span>
+          {result.earlyStopEpoch && (
+            <Badge variant="amber">
+              Early stop @ {result.earlyStopEpoch}
+            </Badge>
+          )}
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -115,9 +156,18 @@ export function ModelResults() {
         <Card><div ref={plot3Ref} /></Card>
       )}
 
+      {/* Inline Explanation (shown when instance selected) */}
+      <InlineExplanation />
+
+      {/* Instance Browser */}
+      <InstanceBrowser />
+
       <div className="text-xs text-text-dim">
         Evaluated on {prepared.XTest.length} test samples &middot;{" "}
         {prepared.featureNames.length} features
+        {selectedInstance && (
+          <> &middot; Selected: Instance #{selectedInstance.index} ({selectedInstance.source})</>
+        )}
       </div>
     </div>
   );

@@ -7,6 +7,11 @@ import * as d3 from "d3";
 import { COLORS } from "./colors.ts";
 import { createChartTooltip, fmt, eduNote } from "./chart-tooltip.ts";
 
+export interface ChartInteractionOptions {
+  onPointClick?: (index: number) => void;
+  selectedIndex?: number | null;
+}
+
 // ── Confusion Matrix ────────────────────────────────────────────────────────
 
 export function renderConfusionMatrix(
@@ -16,7 +21,8 @@ export function renderConfusionMatrix(
   classNames?: string[],
   width = 400,
   height = 400,
-  tutorialMode?: boolean
+  tutorialMode?: boolean,
+  interaction?: ChartInteractionOptions
 ) {
   container.innerHTML = "";
 
@@ -75,7 +81,15 @@ export function renderConfusionMatrix(
           );
         })
         .on("mousemove", (event: MouseEvent) => cmTooltip.show(event.offsetX, event.offsetY))
-        .on("mouseleave", () => cmTooltip.hide());
+        .on("mouseleave", () => cmTooltip.hide())
+        .on("click", () => {
+          if (!interaction?.onPointClick) return;
+          // Find first test sample matching this cell (true=r, pred=c)
+          const trueClass = classes[r];
+          const predClass = classes[c];
+          const idx = yTrue.findIndex((v, i) => v === trueClass && yPred[i] === predClass);
+          if (idx >= 0) interaction.onPointClick(idx);
+        });
 
       g.append("text")
         .attr("x", c * cellW + cellW / 2)
@@ -397,7 +411,8 @@ export function renderActualVsPredicted(
   yActual: number[],
   yPred: number[],
   width = 450,
-  height = 400
+  height = 400,
+  interaction?: ChartInteractionOptions
 ) {
   container.innerHTML = "";
 
@@ -426,15 +441,17 @@ export function renderActualVsPredicted(
   const avpTooltip = createChartTooltip(container);
 
   g.selectAll("circle")
-    .data(yActual.map((a, i) => ({ actual: a, pred: yPred[i] })))
+    .data(yActual.map((a, i) => ({ actual: a, pred: yPred[i], index: i })))
     .join("circle")
     .attr("cx", (d) => x(d.actual))
     .attr("cy", (d) => y(d.pred))
-    .attr("r", 4)
-    .attr("fill", COLORS.classColors[1])
-    .attr("opacity", 0.5)
-    .attr("cursor", "crosshair")
-    .on("mouseenter", (event: MouseEvent, d: { actual: number; pred: number }) => {
+    .attr("r", (d) => d.index === interaction?.selectedIndex ? 7 : 4)
+    .attr("fill", (d) => d.index === interaction?.selectedIndex ? "#a78bfa" : COLORS.classColors[1])
+    .attr("opacity", (d) => d.index === interaction?.selectedIndex ? 1 : 0.5)
+    .attr("stroke", (d) => d.index === interaction?.selectedIndex ? "#fff" : "none")
+    .attr("stroke-width", 2)
+    .attr("cursor", "pointer")
+    .on("mouseenter", (event: MouseEvent, d: { actual: number; pred: number; index: number }) => {
       avpTooltip.show(event.offsetX, event.offsetY,
         `<div><span class="tt-label">Actual:</span> <span class="tt-value">${fmt(d.actual)}</span></div>` +
         `<div><span class="tt-label">Predicted:</span> <span class="tt-value">${fmt(d.pred)}</span></div>` +
@@ -442,7 +459,10 @@ export function renderActualVsPredicted(
       );
     })
     .on("mousemove", (event: MouseEvent) => avpTooltip.show(event.offsetX, event.offsetY))
-    .on("mouseleave", () => avpTooltip.hide());
+    .on("mouseleave", () => avpTooltip.hide())
+    .on("click", (_event: MouseEvent, d: { index: number }) => {
+      interaction?.onPointClick?.(d.index);
+    });
 
   // Perfect line
   g.append("line")
@@ -495,7 +515,8 @@ export function renderResiduals(
   yActual: number[],
   yPred: number[],
   width = 450,
-  height = 350
+  height = 350,
+  interaction?: ChartInteractionOptions
 ) {
   container.innerHTML = "";
 
@@ -531,22 +552,27 @@ export function renderResiduals(
   const residTooltip = createChartTooltip(container);
 
   g.selectAll("circle")
-    .data(yPred.map((p, i) => ({ pred: p, res: residuals[i] })))
+    .data(yPred.map((p, i) => ({ pred: p, res: residuals[i], index: i })))
     .join("circle")
     .attr("cx", (d) => x(d.pred))
     .attr("cy", (d) => yScale(d.res))
-    .attr("r", 4)
-    .attr("fill", COLORS.classColors[0])
-    .attr("opacity", 0.5)
-    .attr("cursor", "crosshair")
-    .on("mouseenter", (event: MouseEvent, d: { pred: number; res: number }) => {
+    .attr("r", (d) => d.index === interaction?.selectedIndex ? 7 : 4)
+    .attr("fill", (d) => d.index === interaction?.selectedIndex ? "#a78bfa" : COLORS.classColors[0])
+    .attr("opacity", (d) => d.index === interaction?.selectedIndex ? 1 : 0.5)
+    .attr("stroke", (d) => d.index === interaction?.selectedIndex ? "#fff" : "none")
+    .attr("stroke-width", 2)
+    .attr("cursor", "pointer")
+    .on("mouseenter", (event: MouseEvent, d: { pred: number; res: number; index: number }) => {
       residTooltip.show(event.offsetX, event.offsetY,
         `<div><span class="tt-label">Predicted:</span> <span class="tt-value">${fmt(d.pred)}</span></div>` +
         `<div><span class="tt-label">Residual:</span> <span class="tt-value">${fmt(d.res)}</span></div>`
       );
     })
     .on("mousemove", (event: MouseEvent) => residTooltip.show(event.offsetX, event.offsetY))
-    .on("mouseleave", () => residTooltip.hide());
+    .on("mouseleave", () => residTooltip.hide())
+    .on("click", (_event: MouseEvent, d: { index: number }) => {
+      interaction?.onPointClick?.(d.index);
+    });
 
   // Zero line
   g.append("line")
