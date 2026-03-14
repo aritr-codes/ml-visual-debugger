@@ -66,6 +66,9 @@ On save: strip `finalModel` from each entry's result. On restore: hydrate `runHi
 ### Version Migration
 If the stored `version` doesn't match the current version (1), discard the stored session and start fresh. This avoids complex migration logic for a tool where data loss is low-cost (users can re-upload a CSV).
 
+### IndexedDB Unavailable
+If IndexedDB is unavailable (e.g., private browsing in some browsers), silently fall back to no-persistence. The app works identically — state just doesn't survive refresh. No error toast or warning needed.
+
 ### Persistence Mechanism
 - New file: `src/engine/persistence.ts` — thin async wrapper around IndexedDB
   - `saveSession(session: PersistedSession): Promise<void>`
@@ -122,6 +125,7 @@ Early stopping is implemented as a **wrapper**, not inside individual trainers. 
 3. At each snapshot (via `onProgress`), evaluates validation loss:
    - Classification: 1 - accuracy on validation set
    - Regression: MSE on validation set
+   - Note: this validation metric is used only for the stopping criterion, not displayed in the loss chart. The loss chart continues to show the trainer's own loss metric (e.g., cross-entropy, MSE on training set).
 4. Tracks best validation loss + best snapshot iteration
 5. If no improvement exceeding `minDelta` for `patience` consecutive epochs, signals stop
 6. Injects early stopping metadata into the result
@@ -246,7 +250,7 @@ function runCrossValidation(
 ): CVResult
 ```
 
-1. Shuffles indices deterministically (seeded)
+1. Shuffles indices deterministically (seed = 42, hardcoded — not user-configurable to keep scope minimal)
 2. Splits into k roughly equal folds
 3. For each fold i: train on all-except-i, evaluate on fold i
 4. Collects per-fold metrics, computes mean ± std
