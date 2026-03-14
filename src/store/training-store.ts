@@ -2,6 +2,9 @@ import { create } from "zustand";
 import type {
   TrainingResult,
   RunHistoryEntry,
+  EarlyStoppingConfig,
+  CrossValidationConfig,
+  CVResult,
 } from "../engine/types.ts";
 
 const MAX_RUN_HISTORY = 10;
@@ -25,6 +28,17 @@ interface TrainingState {
   setCurrentResult: (result: TrainingResult) => void;
   addToHistory: (entry: RunHistoryEntry) => void;
   clearHistory: () => void;
+
+  // Early stopping
+  earlyStoppingConfig: EarlyStoppingConfig;
+  setEarlyStoppingConfig: (config: Partial<EarlyStoppingConfig>) => void;
+
+  // Cross-validation
+  crossValidationConfig: CrossValidationConfig;
+  setCrossValidationConfig: (config: Partial<CrossValidationConfig>) => void;
+  lastCVResult: CVResult | null;
+  setLastCVResult: (result: CVResult | null) => void;
+
   reset: () => void;
 }
 
@@ -35,6 +49,17 @@ export const useTrainingStore = create<TrainingState>((set) => ({
   trainingProgress: 0,
   currentResult: null,
   runHistory: [],
+  earlyStoppingConfig: {
+    enabled: false,
+    patience: 10,
+    minDelta: 0.001,
+    validationSplit: 0.1,
+  },
+  crossValidationConfig: {
+    enabled: false,
+    k: 5,
+  },
+  lastCVResult: null,
 
   setSelectedAlgorithm: (algorithm) =>
     set({ selectedAlgorithm: algorithm, hyperparams: {} }),
@@ -50,6 +75,16 @@ export const useTrainingStore = create<TrainingState>((set) => ({
     })),
 
   clearHistory: () => set({ runHistory: [] }),
+
+  setEarlyStoppingConfig: (config) =>
+    set((s) => ({
+      earlyStoppingConfig: { ...s.earlyStoppingConfig, ...config },
+    })),
+  setCrossValidationConfig: (config) =>
+    set((s) => ({
+      crossValidationConfig: { ...s.crossValidationConfig, ...config },
+    })),
+  setLastCVResult: (result) => set({ lastCVResult: result }),
 
   reset: () =>
     set({
