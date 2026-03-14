@@ -16,6 +16,7 @@ export interface TrainingResult {
   algorithm: string;
   taskType: TaskType;
   hyperparams: Record<string, number | string>;
+  earlyStopEpoch?: number;
 }
 
 export interface TrainedModel {
@@ -77,6 +78,31 @@ export interface RunHistoryEntry {
   trainingTime: number;
   hyperparams: Record<string, number | string>;
   result: TrainingResult;
+  cvResult?: CVResult;
+}
+
+// ── Early Stopping ────────────────────────────────────────────────────────
+
+export interface EarlyStoppingConfig {
+  enabled: boolean;
+  patience: number;
+  minDelta: number;
+  validationSplit: number;
+}
+
+// ── Cross-Validation ──────────────────────────────────────────────────────
+
+export interface CrossValidationConfig {
+  enabled: boolean;
+  k: number;
+}
+
+export interface CVResult {
+  foldMetrics: Record<string, number>[];
+  meanMetrics: Record<string, number>;
+  stdMetrics: Record<string, number>;
+  bestFoldIndex: number;
+  bestFoldResult: TrainingResult;
 }
 
 // ── Experiment Config ───────────────────────────────────────────────────────
