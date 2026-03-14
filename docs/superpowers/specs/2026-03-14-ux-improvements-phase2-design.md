@@ -40,15 +40,31 @@ interface PersistedSession {
   training: {
     selectedAlgorithm: string;
     hyperparams: Record<string, number | string>;
-    runHistory: RunHistoryEntry[];
+    runHistory: SerializedRunHistoryEntry[];
     // currentResult NOT persisted — TrainedModel has methods (predict/predictProba)
     // that can't be serialized. Users retrain to get a live model back.
+    // RunHistoryEntry.result also contains TrainedModel, so we persist a
+    // serializable subset: omit result.finalModel, keep snapshots + metrics only.
   };
 }
 ```
 
 ### Why Not Persist `currentResult`?
 `TrainedModel` contains `predict()` and `predictProba()` functions. Functions can't be serialized to IndexedDB. Serializing model weights and reconstructing per-algorithm is complex and fragile. Instead: persist run history (metrics/snapshots only), and prompt users to retrain if they want a live model after refresh. Run history comparison works without a live model.
+
+### Serialized Run History
+`RunHistoryEntry.result` contains `TrainedModel` (non-serializable). For persistence, we define:
+
+```typescript
+type SerializedRunHistoryEntry = Omit<RunHistoryEntry, 'result'> & {
+  result: Omit<TrainingResult, 'finalModel'>;
+};
+```
+
+On save: strip `finalModel` from each entry's result. On restore: hydrate `runHistory` with `result.finalModel` set to `null`. The History tab's comparison charts (radar, loss overlay) use only `metrics` and `snapshots`, so they work without a live model. Any feature requiring `predict()` (e.g., click-to-explain) requires retraining first.
+
+### Version Migration
+If the stored `version` doesn't match the current version (1), discard the stored session and start fresh. This avoids complex migration logic for a tool where data loss is low-cost (users can re-upload a CSV).
 
 ### Persistence Mechanism
 - New file: `src/engine/persistence.ts` — thin async wrapper around IndexedDB
@@ -99,7 +115,7 @@ interface EarlyStoppingConfig {
 ```
 
 ### Architecture
-Early stopping is implemented as a **wrapper**, not inside individual trainers. New file `src/engine/training/early-stopping.ts`:
+Early stopping is implemented as a **wrapper**, not inside individual trainers. New file `src/engine/training/early-stopping.ts` (new `training/` directory alongside existing `trainers/` — separates orchestration logic from algorithm implementations):
 
 1. Splits `XTrain/yTrain` into train-inner + validation (using `validationSplit`)
 2. Calls `trainer.trainWithSnapshots()` on train-inner
@@ -157,6 +173,20 @@ The UI disables the early stopping toggle for non-iterative algorithms.
 - Live training chart: vertical dashed line at the stop epoch with label "Early stop (epoch N)"
 - Toast: "Training stopped early at epoch {N}/{total} — best validation loss: {val}"
 - The loss chart in the Viz tab also shows the early stop marker
+
+### Store State (in `src/store/training-store.ts`)
+
+```typescript
+// Added to TrainingState
+earlyStoppingConfig: EarlyStoppingConfig;
+setEarlyStoppingConfig: (config: Partial<EarlyStoppingConfig>) => void;
+crossValidationConfig: CrossValidationConfig;
+setCrossValidationConfig: (config: Partial<CrossValidationConfig>) => void;
+lastCVResult: CVResult | null;
+setLastCVResult: (result: CVResult | null) => void;
+```
+
+Defaults: `earlyStoppingConfig: { enabled: false, patience: 10, minDelta: 0.001, validationSplit: 0.1 }`, `crossValidationConfig: { enabled: false, k: 5 }`, `lastCVResult: null`. These configs are NOT persisted to IndexedDB (they're cheap to re-set).
 
 ### UI in TrainControls
 New collapsible "Advanced" section (glass-card) below the Data Configuration card:
@@ -269,11 +299,13 @@ Click any data point in the Results tab charts to instantly see its SHAP and LIM
 
 ```typescript
 // Added to UIState
+type InstanceSource = "scatter" | "confusion" | "residual" | "browser";
+
 selectedInstance: {
   index: number;        // index into XTest
-  source: "scatter" | "confusion" | "residual";
+  source: InstanceSource;
 } | null;
-setSelectedInstance: (instance: { index: number; source: string } | null) => void;
+setSelectedInstance: (instance: { index: number; source: InstanceSource } | null) => void;
 ```
 
 ### How It Works
@@ -284,12 +316,12 @@ setSelectedInstance: (instance: { index: number; source: string } | null) => voi
    - **Residual scatter** (regression): clicking sets the point's index
    - Visual feedback: clicked point gets a violet ring highlight (`stroke: violet-500, stroke-width: 2`), previous selection clears
 
-2. **Click handlers receive a callback.** The viz functions are pure (no store access). `ModelResults.tsx` passes an `onPointClick: (index: number, source: string) => void` callback to the render functions, which attach it to D3 click events.
+2. **Click handlers receive a callback.** The viz functions are pure (no store access). `ModelResults.tsx` passes an `onPointClick: (index: number, source: InstanceSource) => void` callback to the render functions, which attach it to D3 click events. Note: the existing render functions already have 7+ positional parameters. When adding `onPointClick`, refactor the affected functions to accept an options object instead of growing the parameter list further.
 
 3. **Inline explanation panel appears.** When `selectedInstance` is non-null, `InlineExplanation` component renders below the Results charts:
    - Shows selected instance's feature values in a compact row of mini-cards
-   - Computes SHAP force plot for that single instance (reuses `computeShap()` with 1 sample)
-   - Computes LIME explanation (reuses `computeLime()`)
+   - Computes SHAP force plot for that single instance (reuses `computeKernelShap()` from `engine/explain/shap.ts` with 1 sample)
+   - Computes LIME explanation (reuses `limeExplain()` from `engine/explain/lime.ts`)
    - Renders both side-by-side as horizontal bar charts in a glass-card
    - "Close" (×) button clears `selectedInstance`
 
