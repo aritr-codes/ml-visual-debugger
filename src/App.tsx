@@ -1,4 +1,4 @@
-import { useRef, useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { AppShell } from "./components/layout/AppShell.tsx";
 import { DataUpload } from "./components/data/DataUpload.tsx";
 import { DataExplorer } from "./components/data/DataExplorer.tsx";
@@ -20,7 +20,7 @@ const TAB_ORDER = ["data", "explore", "train", "viz", "playground", "results", "
 
 function App() {
   const activeTab = useUIStore((s) => s.activeTab);
-  const prevTabIndex = useRef(TAB_ORDER.indexOf(activeTab));
+
 
   const [restoring, setRestoring] = useState(true);
 
@@ -56,8 +56,12 @@ function App() {
   useKeyboardShortcuts();
 
   const currentIndex = TAB_ORDER.indexOf(activeTab);
-  const direction = currentIndex >= prevTabIndex.current ? 1 : -1;
-  prevTabIndex.current = currentIndex;
+  const [prevIndex, setPrevIndex] = useState(currentIndex);
+  let direction = 1;
+  if (currentIndex !== prevIndex) {
+    direction = currentIndex >= prevIndex ? 1 : -1;
+    setPrevIndex(currentIndex);
+  }
 
   const renderTab = () => {
     switch (activeTab) {

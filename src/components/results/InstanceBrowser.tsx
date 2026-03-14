@@ -102,7 +102,7 @@ export function InstanceBrowser() {
 
   const isClassification = prepared?.taskType === "classification";
 
-  const SortIcon = ({ col }: { col: SortKey }) => {
+  const sortIcon = (col: SortKey) => {
     if (sortKey !== col) return <span className="text-text-dim ml-1">&udarr;</span>;
     return <span className="text-violet-400 ml-1">{sortDir === "asc" ? "\u25B2" : "\u25BC"}</span>;
   };
@@ -148,20 +148,20 @@ export function InstanceBrowser() {
               <thead>
                 <tr>
                   <th className="th-cell cursor-pointer" onClick={() => toggleSort("index")}>
-                    # <SortIcon col="index" />
+                    # {sortIcon("index")}
                   </th>
                   <th className="th-cell cursor-pointer" onClick={() => toggleSort("true")}>
-                    True <SortIcon col="true" />
+                    True {sortIcon("true")}
                   </th>
                   <th className="th-cell cursor-pointer" onClick={() => toggleSort("predicted")}>
-                    Predicted <SortIcon col="predicted" />
+                    Predicted {sortIcon("predicted")}
                   </th>
                   <th className="th-cell cursor-pointer" onClick={() => toggleSort("error")}>
-                    {isClassification ? "Status" : "Error"} <SortIcon col="error" />
+                    {isClassification ? "Status" : "Error"} {sortIcon("error")}
                   </th>
                   {isClassification && (
                     <th className="th-cell cursor-pointer" onClick={() => toggleSort("confidence")}>
-                      Confidence <SortIcon col="confidence" />
+                      Confidence {sortIcon("confidence")}
                     </th>
                   )}
                 </tr>

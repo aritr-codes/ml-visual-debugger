@@ -63,7 +63,8 @@ export async function clearSession(): Promise<void> {
 /** Strip non-serializable finalModel from a RunHistoryEntry */
 export function serializeHistoryEntry(entry: RunHistoryEntry): SerializedRunHistoryEntry {
   const { result, ...rest } = entry;
-  const { finalModel: _, ...serializableResult } = result;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { finalModel, ...serializableResult } = result;
   return { ...rest, result: serializableResult };
 }
 

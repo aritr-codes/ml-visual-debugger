@@ -19,7 +19,7 @@ export function LiveTrainingChart({ snapshots, earlyStopEpoch }: Props) {
       lastRenderedCount.current = snapshots.length;
       renderLossChart(containerRef.current, snapshots, 500, 200, earlyStopEpoch);
     }
-  }, [snapshots]);
+  }, [snapshots, earlyStopEpoch]);
 
   if (snapshots.length === 0) return null;
 

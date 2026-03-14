@@ -190,16 +190,19 @@ function ModelBoundaryPanel({ snapshot, XTrain, yTrain, featureNames }: {
 }
 
 function LossPanel({ snapshots, earlyStopEpoch }: { snapshots: { iteration: number; metrics: Record<string, number> }[]; earlyStopEpoch?: number }) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const ref = useD3<HTMLDivElement>((el) => renderLossChart(el, snapshots as any, undefined, undefined, earlyStopEpoch), [snapshots, earlyStopEpoch]);
   return <div ref={ref} />;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 function CoefficientPanel({ snapshots, featureNames }: { snapshots: any[]; featureNames: string[] }) {
   const ref = useD3<HTMLDivElement>((el) => renderCoefficientChart(el, snapshots, featureNames), [snapshots, featureNames]);
   return <div ref={ref} />;
 }
 
 function GradientPanel({ snapshots, XTrain, yTrain, taskType, featureNames }: {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   snapshots: any[]; XTrain: number[][]; yTrain: number[]; taskType: string; featureNames: string[];
 }) {
   const ref = useD3<HTMLDivElement>(
