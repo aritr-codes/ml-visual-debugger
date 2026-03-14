@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { loadTutorialMode, saveTutorialMode } from "../engine/persistence.ts";
 
 export type TabId =
   | "data"
@@ -18,27 +19,35 @@ export interface Toast {
   duration?: number;
 }
 
+export type InstanceSource = "scatter" | "confusion" | "residual" | "browser";
+
 interface UIState {
   activeTab: TabId;
   tutorialMode: boolean;
   sidebarOpen: boolean;
   toasts: Toast[];
+  selectedInstance: { index: number; source: InstanceSource } | null;
 
   setActiveTab: (tab: TabId) => void;
   setTutorialMode: (on: boolean) => void;
   toggleSidebar: () => void;
   addToast: (toast: Omit<Toast, "id">) => void;
   removeToast: (id: string) => void;
+  setSelectedInstance: (instance: { index: number; source: InstanceSource } | null) => void;
 }
 
 export const useUIStore = create<UIState>((set) => ({
   activeTab: "data",
-  tutorialMode: false,
+  tutorialMode: loadTutorialMode(),
   sidebarOpen: true,
   toasts: [],
+  selectedInstance: null,
 
   setActiveTab: (tab) => set({ activeTab: tab }),
-  setTutorialMode: (on) => set({ tutorialMode: on }),
+  setTutorialMode: (on) => {
+    set({ tutorialMode: on });
+    saveTutorialMode(on);
+  },
   toggleSidebar: () => set((s) => ({ sidebarOpen: !s.sidebarOpen })),
   addToast: (toast) =>
     set((s) => ({
@@ -49,4 +58,5 @@ export const useUIStore = create<UIState>((set) => ({
     })),
   removeToast: (id) =>
     set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
+  setSelectedInstance: (instance) => set({ selectedInstance: instance }),
 }));
