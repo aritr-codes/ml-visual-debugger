@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import { generateNarrative, registerTabRules } from "./narrative-engine.ts";
 import type {
   NarrativeFragment,
-  NarrativeOutput,
   SmartAnnotationData,
   ToneMode,
   AppSnapshot,
@@ -48,7 +47,8 @@ describe("narrative types", () => {
   });
 
   it("ToneMode maps from tutorialMode boolean", () => {
-    const tone: ToneMode = true ? "beginner" : "student";
+    const tutorialMode = true;
+    const tone: ToneMode = tutorialMode ? "beginner" : "student";
     expect(tone).toBe("beginner");
   });
 });
