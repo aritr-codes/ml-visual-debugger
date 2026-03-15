@@ -16,6 +16,7 @@ import { Select } from "../ui/Select.tsx";
 import { EmptyState } from "../ui/EmptyState.tsx";
 import { Scale } from "lucide-react";
 import type { BiasReport } from "../../engine/types.ts";
+import { NarrativeBanner } from "../shared/NarrativeBanner.tsx";
 
 export function BiasPanel() {
   const result = useTrainingStore((s) => s.currentResult);
@@ -92,6 +93,7 @@ export function BiasPanel() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-4">
+      <NarrativeBanner tab="bias" />
       {/* Controls */}
       <div className="flex items-center gap-4 flex-wrap">
         <Button variant="primary" size="sm" onClick={runBias} disabled={computing}>

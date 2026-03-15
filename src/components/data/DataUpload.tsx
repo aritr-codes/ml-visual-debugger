@@ -11,6 +11,9 @@ import { Upload, Trash2 } from "lucide-react";
 import { SAMPLE_DATASETS } from "../../engine/data/sample-datasets.ts";
 import { clearSession } from "../../engine/persistence.ts";
 import { useTrainingStore } from "../../store/training-store.ts";
+import { NarrativeBanner } from "../shared/NarrativeBanner.tsx";
+import { SmartAnnotation } from "../shared/SmartAnnotation.tsx";
+import { useNarrative } from "../../hooks/useNarrative.ts";
 
 export function DataUpload() {
   const { rawDataset, fileName, targetColumn, taskType } = useDatasetStore();
@@ -26,6 +29,8 @@ export function DataUpload() {
 
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const { annotations } = useNarrative("data");
 
   const handleFile = useCallback(
     async (file: File) => {
@@ -91,6 +96,7 @@ export function DataUpload() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
+      <NarrativeBanner tab="data" />
       {/* Quick Start */}
       {!rawDataset && (
         <>
@@ -232,6 +238,13 @@ export function DataUpload() {
                 <p className="text-xs text-text-muted">
                   {getUniqueValues(rawDataset, targetColumn).length} unique classes
                 </p>
+              )}
+              {annotations.length > 0 && (
+                <div className="mt-2 space-y-1">
+                  {annotations.map((anno, i) => (
+                    <SmartAnnotation key={i} type={anno.type} text={anno.text} variant={anno.variant} />
+                  ))}
+                </div>
               )}
             </div>
           )}

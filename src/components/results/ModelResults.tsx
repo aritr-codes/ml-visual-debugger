@@ -20,6 +20,9 @@ import { Card } from "../ui/Card.tsx";
 import { Badge } from "../ui/Badge.tsx";
 import { EmptyState } from "../ui/EmptyState.tsx";
 import { Trophy } from "lucide-react";
+import { NarrativeBanner } from "../shared/NarrativeBanner.tsx";
+import { SmartAnnotation } from "../shared/SmartAnnotation.tsx";
+import { useNarrative } from "../../hooks/useNarrative.ts";
 
 export function ModelResults() {
   const result = useTrainingStore((s) => s.currentResult);
@@ -28,6 +31,8 @@ export function ModelResults() {
   const tutorialMode = useUIStore((s) => s.tutorialMode);
   const selectedInstance = useUIStore((s) => s.selectedInstance);
   const setSelectedInstance = useUIStore((s) => s.setSelectedInstance);
+
+  const { annotations } = useNarrative("results");
 
   const plot1Ref = useRef<HTMLDivElement>(null);
   const plot2Ref = useRef<HTMLDivElement>(null);
@@ -103,6 +108,7 @@ export function ModelResults() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-4">
+      <NarrativeBanner tab="results" />
       {/* CV Summary */}
       {lastCVResult && (
         <CVSummary cvResult={lastCVResult} taskType={prepared.taskType} />
@@ -144,6 +150,13 @@ export function ModelResults() {
             </>
           ) : null}
         </div>
+        {annotations.length > 0 && (
+          <div className="flex flex-wrap gap-2 mt-3">
+            {annotations.map((anno, i) => (
+              <SmartAnnotation key={i} type={anno.type} text={anno.text} variant={anno.variant} />
+            ))}
+          </div>
+        )}
       </Card>
 
       {/* Charts */}

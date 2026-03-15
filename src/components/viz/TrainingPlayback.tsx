@@ -10,6 +10,7 @@ import { Button } from "../ui/Button.tsx";
 import { Select } from "../ui/Select.tsx";
 import { EmptyState } from "../ui/EmptyState.tsx";
 import { Play, Pause, SkipBack, SkipForward, RotateCcw, Eye } from "lucide-react";
+import { NarrativeBanner } from "../shared/NarrativeBanner.tsx";
 
 export function TrainingPlayback() {
   const currentResult = useTrainingStore((s) => s.currentResult);
@@ -71,6 +72,7 @@ export function TrainingPlayback() {
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
+      <NarrativeBanner tab="viz" />
       {/* Controls */}
       <Card>
         <div className="flex items-center gap-3 flex-wrap">

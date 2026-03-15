@@ -13,6 +13,7 @@ import { Button } from "../ui/Button.tsx";
 import { Select } from "../ui/Select.tsx";
 import { Slider } from "../ui/Slider.tsx";
 import { Play, Pause, StepForward, RotateCcw } from "lucide-react";
+import { NarrativeBanner } from "../shared/NarrativeBanner.tsx";
 
 const CLASSIFICATION_DATASETS: SyntheticDatasetType[] = ["circle", "xor", "spiral", "gaussian"];
 
@@ -59,6 +60,7 @@ export function PlaygroundMode() {
 
   return (
     <div className="max-w-7xl mx-auto space-y-4">
+      <NarrativeBanner tab="playground" />
       {/* Top controls bar */}
       <Card>
         <div className="flex items-center gap-4 flex-wrap">

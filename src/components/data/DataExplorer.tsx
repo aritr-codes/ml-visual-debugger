@@ -11,6 +11,7 @@ import {
 } from "../../viz/eda-plots.ts";
 import { EmptyState } from "../ui/EmptyState.tsx";
 import { BarChart3 } from "lucide-react";
+import { NarrativeBanner } from "../shared/NarrativeBanner.tsx";
 
 export function DataExplorer() {
   const { rawDataset, targetColumn } = useDatasetStore();
@@ -62,6 +63,7 @@ export function DataExplorer() {
 
   return (
     <div className="max-w-6xl mx-auto space-y-8">
+      <NarrativeBanner tab="explore" />
       {/* Summary stats table */}
       <section>
         <h2 className="text-sm font-semibold text-text-primary mb-3">Summary Statistics</h2>

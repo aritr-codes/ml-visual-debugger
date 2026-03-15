@@ -8,6 +8,7 @@ import { Checkbox } from "../ui/Checkbox.tsx";
 import { EmptyState } from "../ui/EmptyState.tsx";
 import { History } from "lucide-react";
 import type { RunHistoryEntry } from "../../engine/types.ts";
+import { NarrativeBanner } from "../shared/NarrativeBanner.tsx";
 
 export function RunComparison() {
   const runHistory = useTrainingStore((s) => s.runHistory);
@@ -68,6 +69,7 @@ export function RunComparison() {
 
   return (
     <div className="max-w-6xl mx-auto space-y-4">
+      <NarrativeBanner tab="history" />
       {/* Run selector */}
       <div className="flex items-center justify-between flex-wrap gap-2">
         <h3 className="text-sm font-semibold text-violet-400">

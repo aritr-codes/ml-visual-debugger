@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ShapPanel } from "./ShapPanel.tsx";
 import { LimePanel } from "./LimePanel.tsx";
 import { CounterfactualPanel } from "./CounterfactualPanel.tsx";
+import { NarrativeBanner } from "../shared/NarrativeBanner.tsx";
 
 type ExplainTab = "shap" | "lime" | "counterfactual";
 
@@ -16,6 +17,7 @@ export function ExplainPanel() {
 
   return (
     <div className="max-w-5xl mx-auto space-y-4">
+      <NarrativeBanner tab="explain" />
       {/* Segmented control */}
       <div className="inline-flex bg-void-800 rounded-lg p-0.5">
         {TABS.map((tab) => (

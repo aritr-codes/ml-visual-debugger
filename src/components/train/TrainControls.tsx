@@ -16,6 +16,7 @@ import { Slider } from "../ui/Slider.tsx";
 import { ProgressBar } from "../ui/ProgressBar.tsx";
 import { EmptyState } from "../ui/EmptyState.tsx";
 import { Database, Play, Settings } from "lucide-react";
+import { NarrativeBanner } from "../shared/NarrativeBanner.tsx";
 
 export function TrainControls() {
   const {
@@ -197,6 +198,9 @@ export function TrainControls() {
 
   return (
     <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="md:col-span-2">
+        <NarrativeBanner tab="train" />
+      </div>
       {/* Left: Algorithm + hyperparams */}
       <Card>
         <h2 className="text-[10px] font-semibold text-text-dim uppercase tracking-widest mb-4">
