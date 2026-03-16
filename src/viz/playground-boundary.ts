@@ -1,5 +1,5 @@
 import * as d3 from "d3";
-import { heatmapColorScale, COLORS } from "./colors.ts";
+import { heatmapColorScale, COLORS, sampleIndices } from "./colors.ts";
 import { createChartTooltip, fmt } from "./chart-tooltip.ts";
 
 const MARGIN = { top: 10, right: 10, bottom: 10, left: 10 };
@@ -89,27 +89,31 @@ export function renderPlaygroundBoundary(
 
   const tooltip = createChartTooltip(container);
 
+  const pgSampled = sampleIndices(XData.length);
+  const XSampled = pgSampled.map(i => XData[i]);
+  const ySampled = pgSampled.map(i => yData[i]);
+
   if (isClassification) {
     const classes = [...new Set(yData)].sort((a, b) => a - b);
     const classColor = (c: number) => COLORS.classColors[classes.indexOf(c) % COLORS.classColors.length];
 
     g.selectAll("circle")
-      .data(XData)
+      .data(XSampled)
       .join("circle")
       .attr("cx", (row) => xScale(row[0]))
       .attr("cy", (row) => yScale(row[1]))
       .attr("r", 3.5)
-      .attr("fill", (_, i) => classColor(yData[i]))
+      .attr("fill", (_, i) => classColor(ySampled[i]))
       .attr("stroke", COLORS.background)
       .attr("stroke-width", 0.8)
       .attr("opacity", 0.9)
       .on("mousemove", (event: MouseEvent, row) => {
-        const i = XData.indexOf(row);
+        const i = XSampled.indexOf(row);
         tooltip.show(
           event.offsetX,
           event.offsetY,
           `<span class="tt-label">(${fmt(row[0])}, ${fmt(row[1])})</span>` +
-          ` — <span class="tt-dim">Class:</span> <span class="tt-value">${yData[i]}</span>`
+          ` — <span class="tt-dim">Class:</span> <span class="tt-value">${ySampled[i]}</span>`
         );
       })
       .on("mouseleave", () => tooltip.hide());
@@ -120,22 +124,22 @@ export function renderPlaygroundBoundary(
     const range = yMax - yMin || 1;
 
     g.selectAll("circle")
-      .data(XData)
+      .data(XSampled)
       .join("circle")
       .attr("cx", (row) => xScale(row[0]))
       .attr("cy", (row) => yScale(row[1]))
       .attr("r", 3.5)
-      .attr("fill", (_, i) => colorScale(((yData[i] - yMin) / range) * 2 - 1))
+      .attr("fill", (_, i) => colorScale(((ySampled[i] - yMin) / range) * 2 - 1))
       .attr("stroke", COLORS.background)
       .attr("stroke-width", 0.8)
       .attr("opacity", 0.9)
       .on("mousemove", (event: MouseEvent, row) => {
-        const i = XData.indexOf(row);
+        const i = XSampled.indexOf(row);
         tooltip.show(
           event.offsetX,
           event.offsetY,
           `<span class="tt-label">(${fmt(row[0])}, ${fmt(row[1])})</span>` +
-          ` — <span class="tt-dim">Value:</span> <span class="tt-value">${fmt(yData[i])}</span>`
+          ` — <span class="tt-dim">Value:</span> <span class="tt-value">${fmt(ySampled[i])}</span>`
         );
       })
       .on("mouseleave", () => tooltip.hide());

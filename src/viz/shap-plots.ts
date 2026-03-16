@@ -137,7 +137,10 @@ export function renderShapBeeswarm(
   }
 
   // Y axis: feature names
-  const yAxis = d3.axisLeft(yScale).tickFormat((d) => featureNames[d as number]);
+  const yAxis = d3.axisLeft(yScale).tickFormat((d) => {
+    const name = featureNames[d as number];
+    return name.length > 14 ? name.slice(0, 14) + "…" : name;
+  });
   g.append("g").call(yAxis).selectAll("text").style("font-size", "11px");
 
   // X axis
@@ -254,7 +257,11 @@ export function renderShapBar(
     .on("mouseleave", () => tooltip.hide());
 
   // Y axis
-  g.append("g").call(d3.axisLeft(yScale)).selectAll("text").style("font-size", "11px");
+  g.append("g").call(d3.axisLeft(yScale)).selectAll("text").style("font-size", "11px").each(function() {
+    const el = d3.select(this);
+    const text = el.text();
+    if (text.length > 14) el.text(text.slice(0, 14) + "…");
+  });
 
   // X axis
   g.append("g")

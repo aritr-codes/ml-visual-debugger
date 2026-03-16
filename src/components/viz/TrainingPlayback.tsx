@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useEffect, useRef, useMemo } from "react";
 import { useTrainingStore } from "../../store/training-store.ts";
 import { useDatasetStore } from "../../store/dataset-store.ts";
 import { useD3 } from "../../hooks/useD3.ts";
@@ -164,15 +164,46 @@ export function TrainingPlayback() {
   );
 }
 
+// ── Helpers ────────────────────────────────────────────────────────────────
+
+/** Pick two feature indices with highest variance for boundary visualization. */
+function pickBoundaryFeatures(XTrain: number[][], featureNames: string[]): { featureX: number; featureY: number; featureNameX: string; featureNameY: string } {
+  if (XTrain.length === 0 || XTrain[0].length < 2) {
+    return { featureX: 0, featureY: Math.min(1, (XTrain[0]?.length ?? 1) - 1), featureNameX: featureNames[0] ?? "Feature 1", featureNameY: featureNames[1] ?? "Feature 2" };
+  }
+
+  const nFeatures = XTrain[0].length;
+  const variances: { idx: number; variance: number }[] = [];
+
+  for (let f = 0; f < nFeatures; f++) {
+    const vals = XTrain.map(row => row[f]);
+    const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+    const variance = vals.reduce((a, v) => a + (v - mean) ** 2, 0) / vals.length;
+    variances.push({ idx: f, variance });
+  }
+
+  variances.sort((a, b) => b.variance - a.variance);
+  const fx = variances[0].idx;
+  const fy = variances[1].idx;
+
+  return {
+    featureX: fx,
+    featureY: fy,
+    featureNameX: featureNames[fx] ?? `Feature ${fx + 1}`,
+    featureNameY: featureNames[fy] ?? `Feature ${fy + 1}`,
+  };
+}
+
 // ── Sub-components ─────────────────────────────────────────────────────────
 
 function BoundaryPanel({ snapshot, XTrain, yTrain, featureNames }: {
   snapshot: NonNullable<ReturnType<typeof useTrainingStore.getState>["currentResult"]>["snapshots"][0];
   XTrain: number[][]; yTrain: number[]; featureNames: string[];
 }) {
+  const features = useMemo(() => pickBoundaryFeatures(XTrain, featureNames), [XTrain, featureNames]);
   const ref = useD3<HTMLDivElement>(
-    (el) => renderBoundary(el, snapshot, XTrain, yTrain, { featureNameX: featureNames[0] ?? "Feature 1", featureNameY: featureNames[1] ?? "Feature 2" }),
-    [snapshot, XTrain, yTrain, featureNames]
+    (el) => renderBoundary(el, snapshot, XTrain, yTrain, features),
+    [snapshot, XTrain, yTrain, features]
   );
   return <div ref={ref} />;
 }
@@ -181,12 +212,13 @@ function ModelBoundaryPanel({ snapshot, XTrain, yTrain, featureNames }: {
   snapshot: NonNullable<ReturnType<typeof useTrainingStore.getState>["currentResult"]>["snapshots"][0];
   XTrain: number[][]; yTrain: number[]; featureNames: string[];
 }) {
+  const features = useMemo(() => pickBoundaryFeatures(XTrain, featureNames), [XTrain, featureNames]);
   const ref = useD3<HTMLDivElement>(
     (el) => {
       const model = snapshot.parameters.model as { predict: (X: number[][]) => number[] };
-      renderModelBoundary(el, model.predict, XTrain, yTrain, snapshot.iteration, snapshot.metrics, { featureNameX: featureNames[0] ?? "Feature 1", featureNameY: featureNames[1] ?? "Feature 2" });
+      renderModelBoundary(el, model.predict, XTrain, yTrain, snapshot.iteration, snapshot.metrics, features);
     },
-    [snapshot, XTrain, yTrain, featureNames]
+    [snapshot, XTrain, yTrain, features]
   );
   return <div ref={ref} />;
 }

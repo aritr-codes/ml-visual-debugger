@@ -1,10 +1,7 @@
 import * as d3 from "d3";
-import { COLORS } from "./colors.ts";
 import { dot, sigmoid } from "../engine/math.ts";
 import type { TrainingSnapshot } from "../engine/types.ts";
-import { createChartTooltip, fmt } from "./chart-tooltip.ts";
-
-const MARGIN = { top: 30, right: 20, bottom: 40, left: 60 };
+import { render3DSurface } from "./gradient-3d.ts";
 
 /**
  * Gradient descent path on a loss contour surface.
@@ -156,7 +153,7 @@ export function renderGradientPathRegression(
     resolution
   );
 
-  renderContourWithPath(container, xx, yy, Z, coefPath, interceptPath,
+  render3DSurface(container, xx, yy, Z, coefPath, interceptPath,
     `Coefficient (${featureName})`, "Intercept", "Gradient Descent Path", width, height, snapshots);
 }
 
@@ -212,133 +209,7 @@ export function renderGradientPathClassification(
     baseCoef, baseIntercept, resolution
   );
 
-  renderContourWithPath(container, xx, yy, Z, coefXPath, coefYPath,
+  render3DSurface(container, xx, yy, Z, coefXPath, coefYPath,
     `Coefficient (${featureNameX})`, `Coefficient (${featureNameY})`, "Gradient Descent Path", width, height, snapshots);
 }
 
-/** Shared rendering: contour + path */
-function renderContourWithPath(
-  container: HTMLElement,
-  xx: number[][], yy: number[][], Z: number[][],
-  pathX: number[], pathY: number[],
-  xLabel: string, yLabel: string, title: string,
-  width: number, height: number,
-  snapshots?: TrainingSnapshot[]
-): void {
-  const w = width - MARGIN.left - MARGIN.right;
-  const h = height - MARGIN.top - MARGIN.bottom;
-  const resolution = Z.length;
-
-  const xMin = xx[0][0];
-  const xMax = xx[0][resolution - 1];
-  const yMin = yy[0][0];
-  const yMax = yy[resolution - 1][0];
-
-  const xScale = d3.scaleLinear().domain([xMin, xMax]).range([0, w]);
-  const yScale = d3.scaleLinear().domain([yMin, yMax]).range([h, 0]);
-
-  // Flatten Z for contour generator
-  const zFlat = Z.flat();
-  const zExtent = d3.extent(zFlat) as [number, number];
-
-  d3.select(container).html("");
-
-  // Canvas for loss surface
-  const canvas = d3.select(container)
-    .append("canvas")
-    .attr("width", w)
-    .attr("height", h)
-    .style("position", "absolute")
-    .style("left", `${MARGIN.left}px`)
-    .style("top", `${MARGIN.top}px`);
-
-  const ctx = canvas.node()!.getContext("2d")!;
-  const colorScale = d3.scaleSequential(d3.interpolateInferno).domain([zExtent[1], zExtent[0]]);
-
-  for (let iy = 0; iy < resolution; iy++) {
-    for (let ix = 0; ix < resolution; ix++) {
-      const px = (ix / (resolution - 1)) * w;
-      const py = ((resolution - 1 - iy) / (resolution - 1)) * h;
-      ctx.fillStyle = colorScale(Z[iy][ix]);
-      ctx.globalAlpha = 0.6;
-      ctx.fillRect(px, py, w / resolution + 1, h / resolution + 1);
-    }
-  }
-
-  // SVG overlay for path + axes
-  const svg = d3.select(container)
-    .append("svg")
-    .attr("width", width)
-    .attr("height", height)
-    .style("position", "absolute")
-    .style("left", "0")
-    .style("top", "0");
-
-  const g = svg.append("g")
-    .attr("transform", `translate(${MARGIN.left},${MARGIN.top})`);
-
-  // Path line
-  const line = d3.line<number>()
-    .x((_, i) => xScale(pathX[i]))
-    .y((_, i) => yScale(pathY[i]));
-
-  g.append("path")
-    .datum(d3.range(pathX.length))
-    .attr("fill", "none")
-    .attr("stroke", COLORS.primary)
-    .attr("stroke-width", 2)
-    .attr("d", line);
-
-  // Path points
-  const tooltip = createChartTooltip(container);
-
-  g.selectAll(".path-dot")
-    .data(d3.range(pathX.length))
-    .join("circle")
-    .attr("class", "path-dot")
-    .attr("cx", (i) => xScale(pathX[i]))
-    .attr("cy", (i) => yScale(pathY[i]))
-    .attr("r", 2.5)
-    .attr("fill", COLORS.primary)
-    .attr("cursor", "crosshair")
-    .on("mouseenter", (event: MouseEvent, i: number) => {
-      const snap = snapshots?.[i];
-      const loss = snap ? (snap.metrics["loss"] ?? snap.metrics[Object.keys(snap.metrics)[0]] ?? 0) : 0;
-      tooltip.show(event.offsetX, event.offsetY,
-        `<div class="tt-label">Step ${i + 1}</div>` +
-        `<div><span class="tt-dim">Loss:</span> <span class="tt-value">${fmt(loss)}</span></div>`
-      );
-    })
-    .on("mousemove", (event: MouseEvent) => tooltip.show(event.offsetX, event.offsetY))
-    .on("mouseleave", () => tooltip.hide());
-
-  // Start marker
-  g.append("circle")
-    .attr("cx", xScale(pathX[0]))
-    .attr("cy", yScale(pathY[0]))
-    .attr("r", 6)
-    .attr("fill", "yellow")
-    .attr("stroke", COLORS.axisText)
-    .attr("stroke-width", 1);
-
-  // End marker
-  g.append("circle")
-    .attr("cx", xScale(pathX[pathX.length - 1]))
-    .attr("cy", yScale(pathY[pathY.length - 1]))
-    .attr("r", 6)
-    .attr("fill", "red")
-    .attr("stroke", COLORS.axisText)
-    .attr("stroke-width", 1);
-
-  // Axes
-  g.append("g").attr("transform", `translate(0,${h})`).call(d3.axisBottom(xScale).ticks(6)).selectAll("text").style("font-size", "10px");
-  g.append("g").call(d3.axisLeft(yScale).ticks(6)).selectAll("text").style("font-size", "10px");
-
-  svg.append("text").attr("x", MARGIN.left + w / 2).attr("y", height - 4).attr("text-anchor", "middle").style("font-size", "11px").text(xLabel);
-  svg.append("text").attr("transform", "rotate(-90)").attr("x", -(MARGIN.top + h / 2)).attr("y", 14).attr("text-anchor", "middle").style("font-size", "11px").text(yLabel);
-  svg.append("text").attr("x", MARGIN.left + w / 2).attr("y", 16).attr("text-anchor", "middle").style("font-size", "12px").style("font-weight", "bold").text(title);
-
-  (container as HTMLElement).style.position = "relative";
-  (container as HTMLElement).style.width = `${width}px`;
-  (container as HTMLElement).style.height = `${height}px`;
-}

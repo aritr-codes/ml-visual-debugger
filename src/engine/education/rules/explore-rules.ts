@@ -14,5 +14,15 @@ const dataReadyRule: NarrativeRule = (state, tone) => {
     : { summary: `EDA: ${state.featureCount} features, target="${state.targetColumn}"`, detail: "Check distributions for skewness, correlations for multicollinearity, scatter plots for non-linear relationships.", priority: 5, source: "rule" };
 };
 
-export const exploreRules: NarrativeRule[] = [noDataRule, dataReadyRule];
+const insightRule: NarrativeRule = (state) => {
+  if (!state.topInsight) return null;
+  return {
+    summary: `Key finding: ${state.topInsight.badge}`,
+    detail: state.topInsight.detail,
+    priority: 3,
+    source: "rule",
+  };
+};
+
+export const exploreRules: NarrativeRule[] = [noDataRule, dataReadyRule, insightRule];
 export const exploreAnnotations: AnnotationRule[] = [];

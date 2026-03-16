@@ -4,7 +4,7 @@
  */
 
 import * as d3 from "d3";
-import { COLORS } from "./colors.ts";
+import { COLORS, sampleIndices } from "./colors.ts";
 import { createChartTooltip, fmt, eduNote } from "./chart-tooltip.ts";
 
 export interface ChartInteractionOptions {
@@ -440,8 +440,11 @@ export function renderActualVsPredicted(
   // Points
   const avpTooltip = createChartTooltip(container);
 
+  const avpSampled = sampleIndices(yActual.length);
+  const avpPoints = avpSampled.map(i => ({ actual: yActual[i], pred: yPred[i], index: i }));
+
   g.selectAll("circle")
-    .data(yActual.map((a, i) => ({ actual: a, pred: yPred[i], index: i })))
+    .data(avpPoints)
     .join("circle")
     .attr("cx", (d) => x(d.actual))
     .attr("cy", (d) => y(d.pred))
@@ -551,8 +554,11 @@ export function renderResiduals(
   // Points
   const residTooltip = createChartTooltip(container);
 
+  const residSampled = sampleIndices(yPred.length);
+  const residPoints = residSampled.map(i => ({ pred: yPred[i], res: residuals[i], index: i }));
+
   g.selectAll("circle")
-    .data(yPred.map((p, i) => ({ pred: p, res: residuals[i], index: i })))
+    .data(residPoints)
     .join("circle")
     .attr("cx", (d) => x(d.pred))
     .attr("cy", (d) => yScale(d.res))

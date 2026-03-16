@@ -59,6 +59,19 @@ body {
   flex-direction: column;
 }
 
+/* ── D3 SVG dark-theme defaults ──────────────────────── */
+svg text {
+  fill: var(--color-text-secondary);
+}
+
+svg .domain {
+  stroke: var(--color-void-700);
+}
+
+svg .tick line {
+  stroke: var(--color-void-700);
+}
+
 /* ── Reusable utility classes ──────────────────────────── */
 @layer components {
   .glass-card {

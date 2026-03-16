@@ -14,13 +14,14 @@ export function RunComparison() {
   const runHistory = useTrainingStore((s) => s.runHistory);
   const clearHistory = useTrainingStore((s) => s.clearHistory);
 
-  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const radarRef = useRef<HTMLDivElement>(null);
   const lossRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    setSelected(new Set(runHistory.map((r) => r.id)));
-  }, [runHistory.length]);
+  const selected = useMemo(
+    () => new Set(runHistory.map((r) => r.id).filter((id) => !excluded.has(id))),
+    [runHistory, excluded]
+  );
 
   const selectedRuns = useMemo(
     () => runHistory.filter((r) => selected.has(r.id)),
@@ -55,7 +56,7 @@ export function RunComparison() {
   }, [selectedRuns, metricKeys, snapshotMetricKey]);
 
   const toggleRun = (id: string) => {
-    setSelected((prev) => {
+    setExcluded((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
@@ -79,14 +80,14 @@ export function RunComparison() {
           <Button
             variant="secondary"
             size="sm"
-            onClick={() => setSelected(new Set(runHistory.map((r) => r.id)))}
+            onClick={() => setExcluded(new Set())}
           >
             Select All
           </Button>
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => setSelected(new Set())}
+            onClick={() => setExcluded(new Set(runHistory.map((r) => r.id)))}
           >
             Clear
           </Button>

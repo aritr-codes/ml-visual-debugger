@@ -113,7 +113,11 @@ export function renderCounterfactualComparison(
   }
 
   // Y axis
-  g.append("g").call(d3.axisLeft(y0)).selectAll("text").style("font-size", "11px");
+  g.append("g").call(d3.axisLeft(y0)).selectAll("text").style("font-size", "11px").each(function() {
+    const el = d3.select(this);
+    const text = el.text();
+    if (text.length > 14) el.text(text.slice(0, 14) + "…");
+  });
 
   // X axis
   g.append("g")
@@ -236,7 +240,11 @@ export function renderCounterfactualChanges(
   }
 
   // Y axis
-  g.append("g").call(d3.axisLeft(yScale)).selectAll("text").style("font-size", "11px");
+  g.append("g").call(d3.axisLeft(yScale)).selectAll("text").style("font-size", "11px").each(function() {
+    const el = d3.select(this);
+    const text = el.text();
+    if (text.length > 14) el.text(text.slice(0, 14) + "…");
+  });
 
   // X axis
   g.append("g")

@@ -1,5 +1,5 @@
 import * as d3 from "d3";
-import { heatmapColorScale, COLORS } from "./colors.ts";
+import { heatmapColorScale, COLORS, sampleIndices } from "./colors.ts";
 import { dot } from "../engine/math.ts";
 import type { TrainingSnapshot } from "../engine/types.ts";
 import { createChartTooltip, fmt } from "./chart-tooltip.ts";
@@ -158,24 +158,29 @@ export function renderBoundary(
 
   const tooltip = createChartTooltip(container);
 
+  const sampled = sampleIndices(XTrain.length);
+  const XSampled = sampled.map(i => XTrain[i]);
+  const ySampled = sampled.map(i => yTrain[i]);
+
   g.selectAll("circle")
-    .data(XTrain)
+    .data(XSampled)
     .join("circle")
     .attr("cx", (row) => xScale(row[featureX]))
     .attr("cy", (row) => yScale(row[featureY]))
     .attr("r", 4)
-    .attr("fill", (_, i) => classColor(yTrain[i]))
+    .attr("fill", (_, i) => classColor(ySampled[i]))
     .attr("stroke", COLORS.background)
     .attr("stroke-width", 1)
     .attr("opacity", 0.85)
     .on("mousemove", (event: MouseEvent, row) => {
-      const i = XTrain.indexOf(row);
+      const i = XSampled.indexOf(row);
+      const origIdx = sampled[i];
       tooltip.show(
         event.offsetX,
         event.offsetY,
         `<span class="tt-label">Point (${fmt(row[featureX])}, ${fmt(row[featureY])})</span>` +
-        ` — <span class="tt-dim">True:</span> <span class="tt-value">${yTrain[i]}</span>` +
-        `, <span class="tt-dim">Predicted:</span> <span class="tt-value">${predictions[i]}</span>`
+        ` — <span class="tt-dim">True:</span> <span class="tt-value">${ySampled[i]}</span>` +
+        `, <span class="tt-dim">Predicted:</span> <span class="tt-value">${predictions[origIdx]}</span>`
       );
     })
     .on("mouseleave", () => tooltip.hide());
@@ -329,24 +334,29 @@ export function renderModelBoundary(
   const pointPredictions = predict(XTrain);
   const tooltip2 = createChartTooltip(container);
 
+  const sampled2 = sampleIndices(XTrain.length);
+  const XSampled2 = sampled2.map(i => XTrain[i]);
+  const ySampled2 = sampled2.map(i => yTrain[i]);
+
   g.selectAll("circle")
-    .data(XTrain)
+    .data(XSampled2)
     .join("circle")
     .attr("cx", (row) => xScale(row[featureX]))
     .attr("cy", (row) => yScale(row[featureY]))
     .attr("r", 4)
-    .attr("fill", (_, i) => classColor(yTrain[i]))
+    .attr("fill", (_, i) => classColor(ySampled2[i]))
     .attr("stroke", COLORS.background)
     .attr("stroke-width", 1)
     .attr("opacity", 0.85)
     .on("mousemove", (event: MouseEvent, row) => {
-      const i = XTrain.indexOf(row);
+      const i = XSampled2.indexOf(row);
+      const origIdx = sampled2[i];
       tooltip2.show(
         event.offsetX,
         event.offsetY,
         `<span class="tt-label">Point (${fmt(row[featureX])}, ${fmt(row[featureY])})</span>` +
-        ` — <span class="tt-dim">True:</span> <span class="tt-value">${yTrain[i]}</span>` +
-        `, <span class="tt-dim">Predicted:</span> <span class="tt-value">${pointPredictions[i]}</span>`
+        ` — <span class="tt-dim">True:</span> <span class="tt-value">${ySampled2[i]}</span>` +
+        `, <span class="tt-dim">Predicted:</span> <span class="tt-value">${pointPredictions[origIdx]}</span>`
       );
     })
     .on("mouseleave", () => tooltip2.hide());

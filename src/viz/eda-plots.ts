@@ -1,5 +1,5 @@
 import * as d3 from "d3";
-import { correlationColorScale, COLORS } from "./colors.ts";
+import { correlationColorScale, COLORS, sampleIndices } from "./colors.ts";
 import { createChartTooltip, fmt } from "./chart-tooltip.ts";
 
 /**
@@ -82,7 +82,7 @@ export function renderHistogram(
   // Axes
   g.append("g")
     .attr("transform", `translate(0,${h})`)
-    .call(d3.axisBottom(x).ticks(5))
+    .call(d3.axisBottom(x).ticks(Math.min(bins.length, 8)))
     .selectAll("text")
     .style("font-size", "10px");
 
@@ -145,7 +145,8 @@ export function renderScatter(
   const tooltip = createChartTooltip(container);
 
   // Build index-keyed data so we can recover xVal/yVal/class in event handlers
-  const pointData = xValues.map((_, i) => i);
+  // Downsample to at most 1000 points for SVG rendering performance
+  const pointData = sampleIndices(xValues.length);
 
   g.selectAll("circle")
     .data(pointData)
@@ -174,14 +175,20 @@ export function renderScatter(
     })
     .on("mouseleave", () => tooltip.hide());
 
+  // Use compact SI-prefix formatting for large-range axes to prevent tick overlap
+  const xRange = (x.domain()[1] - x.domain()[0]);
+  const yRange = (y.domain()[1] - y.domain()[0]);
+  const xTickFormat = xRange > 1000 ? d3.format("~s") : undefined;
+  const yTickFormat = yRange > 1000 ? d3.format("~s") : undefined;
+
   g.append("g")
     .attr("transform", `translate(0,${h})`)
-    .call(d3.axisBottom(x).ticks(5))
+    .call(d3.axisBottom(x).ticks(5).tickFormat(xTickFormat as never))
     .selectAll("text")
     .style("font-size", "10px");
 
   g.append("g")
-    .call(d3.axisLeft(y).ticks(5))
+    .call(d3.axisLeft(y).ticks(5).tickFormat(yTickFormat as never))
     .selectAll("text")
     .style("font-size", "10px");
 
@@ -213,7 +220,7 @@ export function renderCorrelationMatrix(
   height = 400
 ): void {
   const n = labels.length;
-  const margin = { top: 60, right: 20, bottom: 20, left: 80 };
+  const margin = { top: 80, right: 20, bottom: 20, left: 80 };
   const w = width - margin.left - margin.right;
   const h = height - margin.top - margin.bottom;
   const cellW = w / n;
@@ -272,16 +279,22 @@ export function renderCorrelationMatrix(
     }
   }
 
-  // Column labels (top)
+  // Dynamic label sizing based on feature count
+  const maxChars = n > 12 ? 6 : n > 8 ? 8 : 12;
+  const labelFontSize = n > 14 ? "8px" : n > 10 ? "9px" : "10px";
+  const truncate = (d: string) => (d.length > maxChars ? d.slice(0, maxChars) + "…" : d);
+
+  // Column labels (top) — rotated -45° to prevent overlap with many features
   g.selectAll(".col-label")
     .data(labels)
     .join("text")
     .attr("class", "col-label")
     .attr("x", (_, i) => i * cellW + cellW / 2)
     .attr("y", -6)
-    .attr("text-anchor", "middle")
-    .style("font-size", "10px")
-    .text((d) => (d.length > 10 ? d.slice(0, 10) + "…" : d));
+    .attr("text-anchor", "end")
+    .attr("transform", (_, i) => `rotate(-45, ${i * cellW + cellW / 2}, -6)`)
+    .style("font-size", labelFontSize)
+    .text(truncate);
 
   // Row labels (left)
   g.selectAll(".row-label")
@@ -291,8 +304,8 @@ export function renderCorrelationMatrix(
     .attr("x", -6)
     .attr("y", (_, i) => i * cellH + cellH / 2 + 4)
     .attr("text-anchor", "end")
-    .style("font-size", "10px")
-    .text((d) => (d.length > 10 ? d.slice(0, 10) + "…" : d));
+    .style("font-size", labelFontSize)
+    .text(truncate);
 }
 
 /** Render a box plot for a numeric column */

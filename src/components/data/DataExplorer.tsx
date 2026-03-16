@@ -12,6 +12,9 @@ import {
 import { EmptyState } from "../ui/EmptyState.tsx";
 import { BarChart3 } from "lucide-react";
 import { NarrativeBanner } from "../shared/NarrativeBanner.tsx";
+import { detectAllInsights } from "../../engine/data/eda-insights.ts";
+import type { Insight } from "../../engine/data/eda-insights.ts";
+import { InsightBadges } from "./InsightBadges.tsx";
 
 export function DataExplorer() {
   const { rawDataset, targetColumn } = useDatasetStore();
@@ -54,6 +57,37 @@ export function DataExplorer() {
     }
     return matrix;
   }, [rawDataset, numericCols]);
+
+  // Compute insights for all columns
+  const allInsights = useMemo<Insight[]>(() => {
+    if (!rawDataset) return [];
+    const numericColumnData = numericCols.map((col) => ({
+      name: col,
+      values: getNumericColumn(rawDataset, col),
+    }));
+    const targetValues = targetColumn
+      ? rawDataset.rows.map((r) => r[targetColumn])
+      : undefined;
+    return detectAllInsights({
+      numericColumns: numericColumnData,
+      totalRowCount: rawDataset.rows.length,
+      targetValues: targetValues as (string | number)[] | undefined,
+    });
+  }, [rawDataset, numericCols, targetColumn]);
+
+  // Filter insights per column for badge rendering
+  const columnInsights = useMemo(() => {
+    const map = new Map<string, Insight[]>();
+    for (const col of numericCols) {
+      map.set(col, allInsights.filter((i) => i.scope === "column" && i.column === col));
+    }
+    return map;
+  }, [allInsights, numericCols]);
+
+  const datasetInsights = useMemo(
+    () => allInsights.filter((i) => i.scope === "dataset"),
+    [allInsights]
+  );
 
   if (!rawDataset) {
     return (
@@ -102,7 +136,7 @@ export function DataExplorer() {
         <h2 className="text-sm font-semibold text-text-primary mb-3">Distributions</h2>
         <div className="flex flex-wrap gap-4">
           {numericCols.map((col) => (
-            <HistogramChart key={col} column={col} />
+            <HistogramChart key={col} column={col} insights={columnInsights.get(col) ?? []} />
           ))}
         </div>
       </section>
@@ -112,7 +146,7 @@ export function DataExplorer() {
         <h2 className="text-sm font-semibold text-text-primary mb-3">Box Plots</h2>
         <div className="flex flex-wrap gap-4">
           {numericCols.map((col) => (
-            <BoxPlotChart key={col} column={col} />
+            <BoxPlotChart key={col} column={col} insights={columnInsights.get(col) ?? []} />
           ))}
         </div>
       </section>
@@ -125,6 +159,7 @@ export function DataExplorer() {
             correlations={correlations}
             labels={numericCols}
           />
+          <InsightBadges insights={datasetInsights} />
         </section>
       )}
 
@@ -152,7 +187,7 @@ export function DataExplorer() {
 
 // ── Sub-components with D3 hooks ───────────────────────────────────────────
 
-function HistogramChart({ column }: { column: string }) {
+function HistogramChart({ column, insights }: { column: string; insights: Insight[] }) {
   const rawDataset = useDatasetStore((s) => s.rawDataset);
   const values = useMemo(
     () => (rawDataset ? getNumericColumn(rawDataset, column) : []),
@@ -165,11 +200,14 @@ function HistogramChart({ column }: { column: string }) {
   );
 
   return (
-    <div ref={ref} className="glass-card p-3" />
+    <div className="glass-card p-3">
+      <div ref={ref} />
+      <InsightBadges insights={insights} />
+    </div>
   );
 }
 
-function BoxPlotChart({ column }: { column: string }) {
+function BoxPlotChart({ column, insights }: { column: string; insights: Insight[] }) {
   const rawDataset = useDatasetStore((s) => s.rawDataset);
   const values = useMemo(
     () => (rawDataset ? getNumericColumn(rawDataset, column) : []),
@@ -182,7 +220,10 @@ function BoxPlotChart({ column }: { column: string }) {
   );
 
   return (
-    <div ref={ref} className="glass-card p-3" />
+    <div className="glass-card p-3">
+      <div ref={ref} />
+      <InsightBadges insights={insights} />
+    </div>
   );
 }
 

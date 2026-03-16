@@ -89,7 +89,12 @@ export function renderGroupSizes(
     .selectAll("text")
     .attr("font-size", 10)
     .attr("transform", "rotate(-20)")
-    .attr("text-anchor", "end");
+    .attr("text-anchor", "end")
+    .each(function() {
+      const el = d3.select(this);
+      const text = el.text();
+      if (text.length > 14) el.text(text.slice(0, 14) + "…");
+    });
 
   g.append("g").call(d3.axisLeft(y).ticks(5));
 
@@ -205,7 +210,12 @@ export function renderClassificationBias(
       .selectAll("text")
       .attr("font-size", 8)
       .attr("transform", "rotate(-15)")
-      .attr("text-anchor", "end");
+      .attr("text-anchor", "end")
+      .each(function() {
+        const el = d3.select(this);
+        const text = el.text();
+        if (text.length > 14) el.text(text.slice(0, 14) + "…");
+      });
 
     g.append("g").call(d3.axisLeft(y).ticks(4)).selectAll("text").attr("font-size", 9);
 
@@ -321,7 +331,12 @@ export function renderRegressionBias(
       .selectAll("text")
       .attr("font-size", 8)
       .attr("transform", "rotate(-15)")
-      .attr("text-anchor", "end");
+      .attr("text-anchor", "end")
+      .each(function() {
+        const el = d3.select(this);
+        const text = el.text();
+        if (text.length > 14) el.text(text.slice(0, 14) + "…");
+      });
 
     g.append("g").call(d3.axisLeft(y).ticks(4)).selectAll("text").attr("font-size", 9);
 

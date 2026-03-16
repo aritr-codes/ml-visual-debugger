@@ -7,6 +7,8 @@ import type { NarrativeOutput, AppSnapshot } from "../engine/education/narrative
 import { useDatasetStore } from "../store/dataset-store.ts";
 import { useTrainingStore } from "../store/training-store.ts";
 import { usePlaygroundStore } from "../store/playground-store.ts";
+import { detectAllInsights } from "../engine/data/eda-insights.ts";
+import { getNumericColumn } from "../engine/data/parser.ts";
 
 // Ensure rules are registered once
 registerAllRules();
@@ -59,6 +61,28 @@ export function useNarrative(tab: TabId): NarrativeOutput {
     return last?.metrics ?? null;
   }, [currentResult]);
 
+  // Compute top EDA insight for narrative
+  const topInsight = useMemo(() => {
+    if (!rawDataset) return undefined;
+    const numericCols = rawDataset.numericColumns ?? [];
+    const numericColumnData = numericCols.map((col) => ({
+      name: col,
+      values: getNumericColumn(rawDataset, col),
+    }));
+    const targetVals = targetColumn
+      ? rawDataset.rows.map((r) => r[targetColumn])
+      : undefined;
+    const insights = detectAllInsights({
+      numericColumns: numericColumnData,
+      totalRowCount: rawDataset.rows.length,
+      targetValues: targetVals as (string | number)[] | undefined,
+    });
+    if (insights.length === 0) return undefined;
+    const top = insights[0]; // already sorted by severity descending
+    const tone = tutorialMode ? "beginner" : "student";
+    return { badge: top.badge, detail: top.detail[tone] };
+  }, [rawDataset, targetColumn, tutorialMode]);
+
   return useMemo(() => {
     const snapshot: AppSnapshot = {
       hasData,
@@ -87,6 +111,7 @@ export function useNarrative(tab: TabId): NarrativeOutput {
       playgroundIsPlaying,
       playgroundLayers,
       playgroundActivation,
+      topInsight,
     };
 
     const tone = tutorialMode ? "beginner" : "student";
@@ -96,6 +121,6 @@ export function useNarrative(tab: TabId): NarrativeOutput {
     selectedFeatures, testSize, selectedAlgorithm, isTraining, trainingProgress,
     currentResult, currentMetrics, runCount, earlyStopEnabled, cvEnabled, cvResult,
     tutorialMode, playgroundDataset, playgroundEpoch, playgroundLoss,
-    playgroundIsPlaying, playgroundLayers, playgroundActivation,
+    playgroundIsPlaying, playgroundLayers, playgroundActivation, topInsight,
   ]);
 }

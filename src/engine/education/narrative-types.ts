@@ -50,6 +50,7 @@ export interface AppSnapshot {
   playgroundIsPlaying: boolean;
   playgroundLayers: number[];
   playgroundActivation: PlaygroundActivation;
+  topInsight?: { badge: string; detail: string };
 }
 
 export type NarrativeRule = (

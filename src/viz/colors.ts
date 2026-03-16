@@ -45,7 +45,7 @@ export function heatmapColorScale(): d3.ScaleLinear<string, string> {
 }
 
 /** Color scale for class labels */
-export function classColorScale(_numClasses: number): (i: number) => string {
+export function classColorScale(): (i: number) => string {
   return (i: number) => COLORS.classColors[i % COLORS.classColors.length];
 }
 
@@ -56,4 +56,16 @@ export function correlationColorScale(): d3.ScaleLinear<string, string> {
     .domain([-1, 0, 1])
     .range(["#2166ac", "#3f3f46", "#b2182b"])
     .clamp(true);
+}
+
+/** Downsample parallel arrays to at most maxN items using stride-based sampling, preserving first and last. */
+export function sampleIndices(totalLength: number, maxN = 1000): number[] {
+  if (totalLength <= maxN) return Array.from({ length: totalLength }, (_, i) => i);
+  const indices: number[] = [0];
+  const step = (totalLength - 1) / (maxN - 1);
+  for (let i = 1; i < maxN - 1; i++) {
+    indices.push(Math.round(i * step));
+  }
+  indices.push(totalLength - 1);
+  return indices;
 }
